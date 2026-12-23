@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="show">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#4f46e5">
 <title>MyGame</title>
+<link rel="stylesheet" href="lib/fonts.css">
+<script>try{var t=localStorage.getItem('mygame-theme');t=t&&JSON.parse(t);if(t==='show'||t==='fresh')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <meta name="description" content="Quiz-Spiele live mit allen – jeder spielt auf seinem Handy"><meta property="og:type" content="website"><meta property="og:site_name" content="MyGame"><meta property="og:locale" content="de_DE"><meta property="og:title" content="MyGame – spiel mit!"><meta property="og:description" content="Code eingeben, Namen wählen, mitraten."><meta property="og:url" content="https://arnoldaj2002-cloud.github.io/mygame/"><meta property="og:image" content="https://arnoldaj2002-cloud.github.io/mygame/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyGame">
 <style>
 :root{
@@ -106,7 +108,7 @@ footer{text-align:center;color:var(--mute);font-size:.8rem;margin:26px 0 10px}
 .pbar i{display:block;height:100%;background:var(--pri);width:100%;transition:width .25s linear}
 .ans{display:grid;grid-template-columns:1fr;gap:10px}
 @media (min-width:600px){.ans{grid-template-columns:1fr 1fr}}
-.ansbtn{display:flex;align-items:center;gap:12px;border:none;border-radius:14px;padding:14px;min-height:64px;color:#fff;font-size:1.1rem;font-weight:700;text-align:left;cursor:pointer;position:relative;overflow-wrap:anywhere}
+.ansbtn{background:var(--ac);display:flex;align-items:center;gap:12px;border:none;border-radius:14px;padding:14px;min-height:64px;color:#fff;font-size:1.1rem;font-weight:700;text-align:left;cursor:pointer;position:relative;overflow-wrap:anywhere}
 .ansbtn .let{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
 .ansbtn.sel{outline:4px solid var(--ink);outline-offset:2px}
 .ansbtn.dim{opacity:.35}
@@ -160,6 +162,88 @@ details.help summary{cursor:pointer;font-weight:700}
 .spk.on{background:var(--pri);color:#fff}
 .catb{display:inline-block;font-size:.8rem;color:var(--mute);margin-left:6px}
 .linkbox{font-family:ui-monospace,Consolas,monospace;font-size:.9rem;background:var(--soft);padding:8px 10px;border-radius:10px;overflow-wrap:anywhere}
+
+/* ===== Design C: Quizshow ===== */
+html[data-theme=show]{--bg:#12072b;--card:#1c0b42;--ink:#f6f0ff;--mute:#c7b8ef;--line:#3b2a6e;--pri:#f5c542;--pri2:#ffd76a;--priInk:#140834;--ok:#f5c542;--bad:#ff8a98;--warn:#ffb86b;--soft:rgba(245,197,66,.13);--shadow:none;--c0:#ff7a8a;--c1:#7ab8ff;--c2:#f5c542;--c3:#8be0a4;--c4:#c49bff;--c5:#ffa36b;--hf:'Bebas Neue',Impact,'Arial Narrow',sans-serif;color-scheme:dark}
+html[data-theme=show] body{background:radial-gradient(ellipse at 50% -10%,#3b1a7a 0%,#1c0b42 40%,#12072b 100%) fixed;font-family:Barlow,system-ui,sans-serif;font-weight:500}
+html[data-theme=show] .card{border:2px solid rgba(245,197,66,.45);border-radius:22px}
+html[data-theme=show] h1,html[data-theme=show] h2,html[data-theme=show] .brand b,html[data-theme=show] .codebig,html[data-theme=show] .cd,html[data-theme=show] .board .rk,html[data-theme=show] .board .pt,html[data-theme=show] .est{font-family:var(--hf);font-weight:400;letter-spacing:1.5px}
+html[data-theme=show] h1{font-size:2.3rem}
+html[data-theme=show] h2{font-size:1.7rem}
+html[data-theme=show] .brand b{font-size:2.8rem;color:var(--pri)}
+html[data-theme=show] .badge{background:transparent;color:var(--pri);font-family:var(--hf);font-weight:400;font-size:1.25rem;letter-spacing:2px;padding:0}
+html[data-theme=show] .badge.grey,html[data-theme=show] .badge.ok,html[data-theme=show] .badge.bad{font-family:inherit;font-size:.8rem;letter-spacing:0;padding:3px 10px;background:var(--soft)}
+html[data-theme=show] .catb{text-transform:uppercase;letter-spacing:2px;color:var(--mute)}
+html[data-theme=show] .qtitle{font-family:var(--hf);font-weight:400;letter-spacing:1px;text-align:center;border-top:2px solid var(--pri);border-bottom:2px solid var(--pri);padding:14px 6px;font-size:clamp(2rem,6.5vw,3.6rem);line-height:1.05}
+html[data-theme=show] .cd{background:transparent;border:3px solid var(--pri);color:var(--pri);font-size:2rem}
+html[data-theme=show] .cd.low{border-color:var(--bad);color:var(--bad)}
+html[data-theme=show] .ansbtn{background:#1f0e4d;border:2px solid var(--pri);border-radius:999px;padding:8px 20px 8px 8px;color:#fff}
+html[data-theme=show] .ansbtn .let{background:var(--ac);color:#140834;border-radius:999px;width:46px;height:46px;font-family:var(--hf);font-weight:400;font-size:1.6rem}
+html[data-theme=show] .ansbtn.sel{background:var(--pri);color:#140834;outline:none}
+html[data-theme=show] .btn{border-radius:999px;border-color:rgba(245,197,66,.45);background:transparent}
+html[data-theme=show] .btn.pri{background:var(--pri);color:#140834;border-color:var(--pri)}
+html[data-theme=show] .btn.armed{background:var(--bad);color:#140834}
+html[data-theme=show] .big-ok,html[data-theme=show] .big-bad{font-family:var(--hf);font-weight:400;letter-spacing:2px;font-size:3rem;line-height:1.05}
+html[data-theme=show] .bars .bar{border-radius:999px;padding:6px 18px}
+html[data-theme=show] .bars .bar.right{background:var(--pri);border-color:var(--pri);box-shadow:0 0 24px rgba(245,197,66,.35)}
+html[data-theme=show] .bars .bar.right .bl{color:#140834}
+html[data-theme=show] .bars .bar.right .bt{background:rgba(20,8,52,.2)}
+html[data-theme=show] .bars .bar.right .bt i{background:#140834!important}
+html[data-theme=show] .bars .okmark{background:#140834;color:var(--pri)}
+html[data-theme=show] .bars .mine{background:#fff;color:#140834}
+html[data-theme=show] .bars .bt{height:14px}
+html[data-theme=show] .board li{background:transparent;border-bottom:1px solid var(--line);border-radius:10px}
+html[data-theme=show] .board li.me{background:var(--soft);outline:2px solid var(--pri)}
+html[data-theme=show] .board .rk,html[data-theme=show] .board .pt{font-size:1.6rem}
+html[data-theme=show] .board .dl{color:#9be89b}
+html[data-theme=show] .tile{border:2px solid rgba(245,197,66,.35);border-radius:22px}
+html[data-theme=show] .tile b{font-family:var(--hf);font-weight:400;font-size:1.6rem;letter-spacing:1.5px;color:var(--pri)}
+html[data-theme=show] input,html[data-theme=show] select,html[data-theme=show] textarea{background:#140834}
+html[data-theme=show] .podium .p1 .blk{background:var(--pri);color:#140834}
+html[data-theme=show] .podium .pd .blk{font-family:var(--hf);font-weight:400;font-size:2.6rem}
+html[data-theme=show] .pbar i{background:var(--pri)}
+html[data-theme=show] .spk{background:var(--soft);color:var(--pri)}
+html[data-theme=show] .spk.on{background:var(--pri);color:#140834}
+html[data-theme=show] .cat.on,html[data-theme=show] .seg button.on{border-color:var(--pri);background:var(--soft);color:var(--ink)}
+html[data-theme=show] .seg button,html[data-theme=show] .cat{background:transparent;border-color:var(--line)}
+html[data-theme=show] .linkbox{background:#140834}
+html[data-theme=show] .pchip{background:var(--soft)}
+/* ===== Design D: Frisch & modern ===== */
+html[data-theme=fresh]{--bg:#efece6;--card:#fff;--ink:#17181c;--mute:#5d5f66;--line:#dedad1;--pri:#17181c;--pri2:#33353b;--priInk:#fff;--ok:#12805c;--bad:#d6402b;--warn:#b26f00;--soft:#f3f0ea;--shadow:none;--c0:#ff5a36;--c1:#1f3cff;--c2:#e09b00;--c3:#12805c;--c4:#8e4ec6;--c5:#e2650f;--hf:'Space Grotesk',system-ui,sans-serif;color-scheme:light}
+html[data-theme=fresh] body{font-family:Inter,system-ui,sans-serif}
+html[data-theme=fresh] h1,html[data-theme=fresh] h2,html[data-theme=fresh] h3,html[data-theme=fresh] .brand b,html[data-theme=fresh] .qtitle,html[data-theme=fresh] .codebig,html[data-theme=fresh] .cd,html[data-theme=fresh] .board .rk,html[data-theme=fresh] .board .pt,html[data-theme=fresh] .est,html[data-theme=fresh] .big-ok,html[data-theme=fresh] .big-bad,html[data-theme=fresh] .tile b{font-family:var(--hf);letter-spacing:-.5px}
+html[data-theme=fresh] .codebig{color:var(--ink)}
+html[data-theme=fresh] .qtitle{font-size:clamp(1.6rem,4.4vw,2.8rem);line-height:1.12}
+html[data-theme=fresh] .card{border:none;border-radius:22px}
+html[data-theme=fresh] .badge{background:#e3e7ff;color:#1f3cff;font-weight:600}
+html[data-theme=fresh] .badge.grey{background:var(--soft);color:var(--mute)}
+html[data-theme=fresh] .cd{background:var(--ink);border-radius:12px;height:48px;min-width:58px;font-size:1.4rem}
+html[data-theme=fresh] .cd.low{background:var(--bad)}
+html[data-theme=fresh] .ansbtn{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:18px;font-weight:600}
+html[data-theme=fresh] .ansbtn .let{background:var(--ac);color:#fff;border-radius:12px;font-family:var(--hf)}
+html[data-theme=fresh] .ansbtn.sel{border-color:var(--ink);outline:2px solid var(--ink);outline-offset:0}
+html[data-theme=fresh] .btn{border-radius:14px}
+html[data-theme=fresh] .bars .bar{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 14px}
+html[data-theme=fresh] .bars .bar.wrong{opacity:.55}
+html[data-theme=fresh] .bars .bar.right{background:#e5f6ee;border-color:var(--ok);box-shadow:none}
+html[data-theme=fresh] .bars .bt{height:8px;background:#ebe7df}
+html[data-theme=fresh] .bars .bar.wrong .bt i{background:#a9a59c!important}
+html[data-theme=fresh] .board li{background:transparent;border-bottom:1px solid #eeebe4;border-radius:0;margin:0}
+html[data-theme=fresh] .board li.me{background:var(--soft);border-radius:12px;outline:none;font-weight:700}
+html[data-theme=fresh] .board .rk{color:var(--mute)}
+html[data-theme=fresh] .tile{border:none;border-radius:22px}
+html[data-theme=fresh] .cat,html[data-theme=fresh] .seg button{border-width:1.5px}
+html[data-theme=fresh] .seg button.on{background:var(--ink);border-color:var(--ink)}
+html[data-theme=fresh] .cat.on{border-color:var(--ink);background:var(--soft)}
+html[data-theme=fresh] .pbar i{background:var(--c0)}
+html[data-theme=fresh] .spk{background:var(--soft);color:var(--ink)}
+html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
+/* Einstellungen */
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.thm{border:3px solid var(--line);border-radius:18px;padding:0;overflow:hidden;cursor:pointer;background:var(--card);text-align:left}
+.thm.on{border-color:var(--pri)}
+.thm .pv{padding:16px;display:flex;flex-direction:column;gap:8px}
+.thm .nm{padding:10px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
 </style>
 </head>
 <body>
@@ -171,7 +255,7 @@ details.help summary{cursor:pointer;font-weight:700}
 <script src="lib/fragen.js"></script>
 <script>
 'use strict';
-var VERSION = '1.0.1', VERSION_DATE = '23.12.2026';
+var VERSION = '1.1.0', VERSION_DATE = '23.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -418,6 +502,32 @@ function totals(H) {
 }
 
 /* =========================================================
+   Designs
+   ========================================================= */
+const THEMES = { show: { name: 'Quizshow', meta: '#1c0b42' }, fresh: { name: 'Frisch & modern', meta: '#f7f5f0' } };
+const myTheme = () => { const t = lsGet('mygame-theme', 'show'); return THEMES[t] ? t : 'show'; };
+function applyTheme(t) {
+  if (!THEMES[t]) t = myTheme();
+  const h = document.documentElement;
+  if (h.getAttribute('data-theme') !== t) h.setAttribute('data-theme', t);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES[t].meta;
+}
+function vSettings() {
+  const cur = myTheme();
+  const pvShow = `<div class="pv" style="background:radial-gradient(ellipse at 50% 0%,#3b1a7a,#140834);color:#f6f0ff;font-family:Barlow,sans-serif">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:1px;text-align:center;border-top:2px solid #f5c542;border-bottom:2px solid #f5c542;padding:6px 0">Wer weiß es?</div>
+    ${['#ff7a8a', '#7ab8ff'].map((c, i) => `<div style="display:flex;align-items:center;gap:8px;border:2px solid #f5c542;border-radius:999px;padding:4px;background:#1f0e4d;font-weight:700"><span style="width:28px;height:28px;border-radius:999px;background:${c};color:#140834;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif">${LET[i]}</span>Antwort</div>`).join('')}</div>`;
+  const pvFresh = `<div class="pv" style="background:#f7f5f0;color:#17181c;font-family:Inter,sans-serif">
+    <div style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;letter-spacing:-.5px;padding:6px 0">Wer weiß es?</div>
+    ${['#ff5a36', '#1f3cff'].map((c, i) => `<div style="display:flex;align-items:center;gap:8px;border:1.5px solid #dedad1;border-radius:14px;padding:4px;background:#fff;font-weight:600"><span style="width:28px;height:28px;border-radius:9px;background:${c};color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700">${LET[i]}</span>Antwort</div>`).join('')}</div>`;
+  const card = (id, pv) => `<button class="thm ${cur === id ? 'on' : ''}" data-act="setTheme" data-t="${id}" aria-pressed="${cur === id}">${pv}<div class="nm"><span>${THEMES[id].name}</span>${cur === id ? '<span class="badge">✓ aktiv</span>' : ''}</div></button>`;
+  return `${topbar('Einstellungen')}
+  <div class="card"><h2 style="margin-top:0">Design</h2>
+  <div class="themes">${card('show', pvShow)}${card('fresh', pvFresh)}</div>
+  <p class="hint" style="margin-top:12px">Gilt für dieses Gerät. Wenn du ein Spiel leitest, sehen alle Spieler während des Spiels dein Design.</p></div>`;
+}
+
+/* =========================================================
    Router / Zustand
    ========================================================= */
 let VIEW = 'home', VIEWARG = null;
@@ -430,8 +540,9 @@ function go(v, arg) {
   window.scrollTo(0, 0);
 }
 function render() {
-  const f = ({ home: vHome, join: vJoin, play: vPlay, quizzes: vQuizzes, edit: vEdit, host: vHost, help: vHelp, cat: vCat })[VIEW] || vHome;
+  const f = ({ home: vHome, join: vJoin, play: vPlay, quizzes: vQuizzes, edit: vEdit, host: vHost, help: vHelp, cat: vCat, settings: vSettings })[VIEW] || vHome;
   app.className = (VIEW === 'host') ? 'wide' : '';
+  applyTheme(VIEW === 'play' && P && P.pub && P.pub.theme ? P.pub.theme : myTheme());
   app.innerHTML = f() + `<footer>MyGame ${VERSION} · ${VERSION_DATE}</footer>`;
   afterRender();
 }
@@ -467,13 +578,13 @@ function vHome() {
   </div>
   <h2 style="margin-top:22px">Spiel leiten</h2>
   <div class="tiles">
-    <button class="tile" data-act="go" data-v="quizzes"><span class="ico">❓</span><b>Quiz</b><span class="mute small">Fertige Fragen aus 10 Themen (auch für Kinder) oder eigene Fragen</span></button>
+    <button class="tile" data-act="go" data-v="quizzes"><span class="ico">❓</span><b>Quiz</b><span class="mute small">Fertige Fragen aus 11 Themen inkl. Englisch-Vokabeln (auch für Kinder) oder eigene Fragen</span></button>
     <div class="tile soon"><span class="ico">🎨</span><b>Montagsmaler</b><span class="mute small">kommt bald</span></div>
     <div class="tile soon"><span class="ico">☁️</span><b>Wortwolke</b><span class="mute small">kommt bald</span></div>
     <div class="tile soon"><span class="ico">↕️</span><b>Reihenfolge</b><span class="mute small">kommt bald</span></div>
     <div class="tile soon"><span class="ico">🚢</span><b>Schiffe versenken</b><span class="mute small">kommt bald</span></div>
   </div>
-  <div class="row" style="margin-top:18px"><button class="btn" data-act="go" data-v="help">📖 Anleitung</button></div>`;
+  <div class="row" style="margin-top:18px"><button class="btn" data-act="go" data-v="help">📖 Anleitung</button><button class="btn" data-act="go" data-v="settings">⚙ Einstellungen</button></div>`;
 }
 
 /* =========================================================
@@ -597,7 +708,7 @@ function vPlay() {
     const multi = !!q.multi;
     return head + `<div class="card">${qhead}
       ${multi ? '<p class="mute">Mehrere Antworten sind richtig – wähle alle aus und tippe auf „Abschicken“.</p>' : ''}
-      <div class="ans">${opts.map((t, i) => `<button class="ansbtn ${P.sel.includes(i) ? 'sel' : ''}" style="background:${COLORS[i]}" data-act="pick" data-i="${i}"><span class="let">${LET[i]}</span><span>${esc(t)}</span>${P.sel.includes(i) ? '<span class="tick">✓</span>' : ''}</button>`).join('')}</div>
+      <div class="ans">${opts.map((t, i) => `<button class="ansbtn ${P.sel.includes(i) ? 'sel' : ''}" style="--ac:${COLORS[i]}" data-act="pick" data-i="${i}"><span class="let">${LET[i]}</span><span>${esc(t)}</span>${P.sel.includes(i) ? '<span class="tick">✓</span>' : ''}</button>`).join('')}</div>
       ${multi ? `<button class="btn pri big full" style="margin-top:12px" data-act="sendMulti" ${P.sel.length ? '' : 'disabled'}>Abschicken</button>` : ''}
     </div>`;
   }
@@ -714,7 +825,8 @@ function catBuild(sel) {
     return q;
   });
   const names = sel.cats.length === FR.kategorien.length ? 'Alle Themen' : sel.cats.map(c => (FR.kategorien.find(k => k.id === c) || {}).name).join(', ');
-  return { title: (names.length > 50 ? sel.cats.length + ' Themen' : names) + ' – ' + lvlName(sel.lvl), sc: kids ? 'simple' : 'speed', board: true, kids, qs, gen: clone(sel) };
+  const sc = sel.sc === 'speed' || sel.sc === 'simple' ? sel.sc : (kids ? 'simple' : 'speed');
+  return { title: (names.length > 50 ? sel.cats.length + ' Themen' : names) + ' – ' + lvlName(sel.lvl), sc, board: true, kids, qs, gen: clone(sel) };
 }
 let CATSEL = lsGet('mygame-catsel', null) || { cats: ['allg', 'bio', 'erde'], lvl: 'l', n: 10, est: true, lim: 0 };
 function vCat() {
@@ -729,6 +841,12 @@ function vCat() {
     <div style="flex:1 1 160px"><label class="lbl">Anzahl Fragen</label><select data-cf="n">${[5, 10, 15, 20, 30].map(n => `<option value="${n}" ${+CATSEL.n === n ? 'selected' : ''}>${n} Fragen</option>`).join('')}</select></div>
     <div style="flex:1 1 160px"><label class="lbl">Zeit pro Frage</label><select data-cf="lim"><option value="0" ${!+CATSEL.lim ? 'selected' : ''}>automatisch</option>${LIMITS.filter(l => l).map(l => `<option value="${l}" ${+CATSEL.lim === l ? 'selected' : ''}>${l} Sekunden</option>`).join('')}</select></div>
   </div>
+  <label class="lbl" style="margin-top:12px">Wertung</label>
+  <select data-cf="sc" data-str="1">
+    <option value="auto" ${!CATSEL.sc || CATSEL.sc === 'auto' ? 'selected' : ''}>Automatisch (Kinder: nur richtig, sonst richtig + schnell)</option>
+    <option value="speed" ${CATSEL.sc === 'speed' ? 'selected' : ''}>Richtig + schnell (500–1000 Punkte je nach Zeit)</option>
+    <option value="simple" ${CATSEL.sc === 'simple' ? 'selected' : ''}>Nur richtig (1 Punkt je richtige Antwort)</option>
+  </select>
   <label class="chk" style="margin-top:12px"><input type="checkbox" data-cf="est" ${CATSEL.est ? 'checked' : ''}> Schätzfragen mit dabei</label>
   </div>
   <p class="mute">${pool.length ? `${pool.length} passende Fragen im Katalog.` : 'Bitte mindestens ein Thema wählen.'}${pool.length && pool.length < CATSEL.n ? ' Es gibt weniger Fragen als gewünscht – das Quiz wird kürzer.' : ''}</p>
@@ -872,7 +990,7 @@ async function hostCreate(qz) {
     if (!code) throw new Error('Kein freier Code gefunden');
     const quiz = clone(qz);
     quiz.qs.forEach(q => { if (q.k === 'est') q.v = parseNum(q.v); });
-    await DB.set('rooms/' + code, { owner: DB.uid, type: 'quiz', title: quiz.title || 'Quiz', created: DB.TS, updated: DB.TS, pub: { phase: 'lobby', qn: quiz.qs.length, title: quiz.title || 'Quiz' } });
+    await DB.set('rooms/' + code, { owner: DB.uid, type: 'quiz', title: quiz.title || 'Quiz', created: DB.TS, updated: DB.TS, pub: { phase: 'lobby', qn: quiz.qs.length, title: quiz.title || 'Quiz', theme: myTheme() } });
     stopHost();
     H = { code, quiz, i: -1, phase: 'lobby', res: {}, names: {}, players: {}, answers: {}, start: 0, created: Date.now() };
     saveHost();
@@ -937,7 +1055,7 @@ async function hostQuestion(i) {
   if (q.k === 'mc') { pq.o = q.o.map(o => o.t); pq.multi = q.o.filter(o => o.ok).length > 1; } else pq.unit = q.unit || '';
   try {
     if (i === 0 && !Object.keys(H.res).length) await DB.remove('answers/' + H.code);
-    await DB.update('rooms/' + H.code, { pub: { phase: 'q', qi: i, qk: String(i), qn: H.quiz.qs.length, title: H.quiz.title, sc: H.quiz.sc, kids: !!H.quiz.kids, q: pq, live: { n: 0 } }, updated: DB.TS });
+    await DB.update('rooms/' + H.code, { pub: { phase: 'q', qi: i, qk: String(i), qn: H.quiz.qs.length, title: H.quiz.title, sc: H.quiz.sc, kids: !!H.quiz.kids, theme: myTheme(), q: pq, live: { n: 0 } }, updated: DB.TS });
     H.start = await DB.get('rooms/' + H.code + '/pub/q/start') || DB.now();
   } catch (e) { toast(errMsg(e)); }
   saveHost();
@@ -983,7 +1101,7 @@ async function hostRestart() {
   saveHost();
   try {
     await DB.remove('answers/' + H.code);
-    await DB.set('rooms/' + H.code + '/pub', { phase: 'lobby', qn: H.quiz.qs.length, title: H.quiz.title });
+    await DB.set('rooms/' + H.code + '/pub', { phase: 'lobby', qn: H.quiz.qs.length, title: H.quiz.title, theme: myTheme() });
   } catch (e) { toast(errMsg(e)); }
   render();
 }
@@ -1021,7 +1139,7 @@ function vHost() {
   if (H.phase === 'q') {
     const end = H.start && q.lim ? H.start + q.lim * 1000 : 0;
     return top + `<div class="card">${qhead}
-      ${q.k === 'mc' ? `<div class="ans">${q.o.map((o, i) => `<div class="ansbtn" style="background:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(o.t)}</span></div>`).join('')}</div>`
+      ${q.k === 'mc' ? `<div class="ans">${q.o.map((o, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(o.t)}</span></div>`).join('')}</div>`
         : `<p class="mute" style="font-size:1.2rem">Alle geben eine Zahl${q.unit ? ' (' + esc(q.unit) + ')' : ''} ein.</p>`}
       ${end ? `<div class="pbar"><i id="hBar"></i></div>` : ''}
       <div class="row between" style="margin-top:12px">
@@ -1137,6 +1255,7 @@ function vHelp() {
    ========================================================= */
 const ACT = {
   go: el => go(el.dataset.v),
+  setTheme: el => { lsSet('mygame-theme', el.dataset.t); if (H && H.code && H.phase !== 'end') DB.set('rooms/' + H.code + '/pub/theme', el.dataset.t).catch(() => {}); render(); toast('Design „' + THEMES[el.dataset.t].name + '“ ist aktiv.'); },
   catTog: el => { const c = el.dataset.c; CATSEL.cats = CATSEL.cats.includes(c) ? CATSEL.cats.filter(x => x !== c) : [...CATSEL.cats, c]; saveCatSel(); render(); },
   catAll: () => { CATSEL.cats = FR.kategorien.map(c => c.id); saveCatSel(); render(); },
   catNone: () => { CATSEL.cats = []; saveCatSel(); render(); },
@@ -1255,7 +1374,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'qFile' && el.files && el.files[0]) { el.files[0].text().then(importQuizText); return; }
-  if (el.dataset.cf) { const k = el.dataset.cf; CATSEL[k] = el.type === 'checkbox' ? el.checked : +el.value; saveCatSel(); render(); }
+  if (el.dataset.cf) { const k = el.dataset.cf; CATSEL[k] = el.type === 'checkbox' ? el.checked : (el.dataset.str ? el.value : +el.value); saveCatSel(); render(); }
 });
 
 /* Countdown-Takt */

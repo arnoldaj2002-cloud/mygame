@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#1c0b42">
 <title>MyGame</title>
 <link rel="stylesheet" href="lib/fonts.css">
 <script>try{var t=localStorage.getItem('mygame-theme');t=t&&JSON.parse(t);if(t==='show'||t==='fresh')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
-<meta name="description" content="Quiz-Spiele live mit allen – jeder spielt auf seinem Handy"><meta property="og:type" content="website"><meta property="og:site_name" content="MyGame"><meta property="og:locale" content="de_DE"><meta property="og:title" content="MyGame – spiel mit!"><meta property="og:description" content="Code eingeben, Namen wählen, mitraten."><meta property="og:url" content="https://arnoldaj2002-cloud.github.io/mygame/"><meta property="og:image" content="https://arnoldaj2002-cloud.github.io/mygame/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyGame">
+<meta name="description" content="Quiz, Montagsmaler und Schiffe versenken live mit allen – jeder spielt auf seinem Handy"><meta property="og:type" content="website"><meta property="og:site_name" content="MyGame"><meta property="og:locale" content="de_DE"><meta property="og:title" content="MyGame – spiel mit!"><meta property="og:description" content="Quiz, Montagsmaler und Schiffe versenken – Code eingeben, Namen wählen, los geht’s!"><meta property="og:url" content="https://arnoldaj2002-cloud.github.io/mygame/"><meta property="og:image" content="https://arnoldaj2002-cloud.github.io/mygame/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyGame">
 <style>
 :root{
   --bg:#f4f3fb; --card:#fff; --ink:#1c1b29; --mute:#6b6a7d; --line:#e3e1ef;
@@ -90,6 +90,7 @@ footer{text-align:center;color:var(--mute);font-size:.8rem;margin:26px 0 10px}
 .err{color:var(--bad);font-size:.9rem;margin:4px 0}
 .hint{font-size:.85rem;color:var(--mute)}
 /* Host */
+.hbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;border:2px dashed var(--pri);border-radius:16px}
 .hostbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .codebig{font-size:clamp(2.6rem,9vw,5rem);font-weight:900;letter-spacing:.12em;font-variant-numeric:tabular-nums;line-height:1;color:var(--pri)}
 .lobby{display:grid;grid-template-columns:1fr;gap:16px;align-items:center}
@@ -253,9 +254,10 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="lib/qrcode.js"></script>
 <script src="lib/fragen.js"></script>
+<script src="lib/spiele.js"></script>
 <script>
 'use strict';
-var VERSION = '1.1.0', VERSION_DATE = '23.12.2026';
+var VERSION = '1.3.0', VERSION_DATE = '23.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -540,10 +542,13 @@ function go(v, arg) {
   window.scrollTo(0, 0);
 }
 function render() {
-  const f = ({ home: vHome, join: vJoin, play: vPlay, quizzes: vQuizzes, edit: vEdit, host: vHost, help: vHelp, cat: vCat, settings: vSettings })[VIEW] || vHome;
+  const f = ({ home: vHome, join: vJoin, play: vPlay, quizzes: vQuizzes, edit: vEdit, host: vHost, help: vHelp, cat: vCat, settings: vSettings, gsetup: vGSetup })[VIEW] || vHome;
   app.className = (VIEW === 'host') ? 'wide' : '';
   applyTheme(VIEW === 'play' && P && P.pub && P.pub.theme ? P.pub.theme : myTheme());
+  const ae = document.activeElement;
+  const keep = ae && ae.id && ae.tagName === 'INPUT' && app.contains(ae) ? { id: ae.id, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd } : null;
   app.innerHTML = f() + `<footer>MyGame ${VERSION} · ${VERSION_DATE}</footer>`;
+  if (keep) { const n = document.getElementById(keep.id); if (n && !n.value) { n.value = keep.v; n.focus(); try { n.setSelectionRange(keep.a, keep.b); } catch (e) {} } }
   afterRender();
 }
 function afterRender() {
@@ -553,6 +558,7 @@ function afterRender() {
   } else if (qr) qr.hidden = true;
   const af = document.querySelector('[data-autofocus]');
   if (af && !('ontouchstart' in window)) af.focus();
+  gMount();
   tick();
 }
 const topbar = (title, back = 'home') => `<div class="topbar"><button class="back" data-act="go" data-v="${back}">← Zurück</button><div class="grow"></div></div>${title ? `<h1>${title}</h1>` : ''}`;
@@ -560,13 +566,13 @@ const topbar = (title, back = 'home') => `<div class="topbar"><button class="bac
 /* =========================================================
    Startseite
    ========================================================= */
-const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#4f46e5"/><rect x="12" y="14" width="18" height="16" rx="5" fill="#e5484d"/><rect x="34" y="14" width="18" height="16" rx="5" fill="#3e63dd"/><rect x="12" y="34" width="18" height="16" rx="5" fill="#e09b0b"/><rect x="34" y="34" width="18" height="16" rx="5" fill="#2f9e5f"/><path d="M38 41l4 4 7-8" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="lgbg" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#4a2196"/><stop offset=".55" stop-color="#1c0b42"/><stop offset="1" stop-color="#12072b"/></radialGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgbg)"/><rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="#f5c542" stroke-width="2.2"/><rect x="12" y="14" width="18" height="16" rx="5" fill="#ff7a8a"/><rect x="34" y="14" width="18" height="16" rx="5" fill="#7ab8ff"/><rect x="12" y="34" width="18" height="16" rx="5" fill="#f5c542"/><rect x="34" y="34" width="18" height="16" rx="5" fill="#8be0a4"/><path d="M38 41l4 4 7-8" stroke="#140834" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function vHome() {
   const hs = lsGet(K_HOST, null), ps = lsGet(K_PLAYER, null);
   return `
   <div class="brand">${LOGO}<b>MyGame</b></div>
-  <p class="mute">Quiz-Spiele live mit allen – jeder spielt auf seinem eigenen Handy.</p>
-  ${hs ? `<div class="card"><b>Laufendes Spiel als Spielleiter:</b> ${esc(hs.quiz.title)} · Code ${fmtCode(hs.code)}
+  <p class="mute">Quiz, Montagsmaler und Schiffe versenken live mit allen – jeder spielt auf seinem eigenen Handy.</p>
+  ${hs ? `<div class="card"><b>Laufendes Spiel als Spielleiter:</b> ${esc(hTitle(hs))} · Code ${fmtCode(hs.code)}
     <div class="row" style="margin-top:8px"><button class="btn pri" data-act="hostResume">Fortsetzen</button><button class="btn bad" data-act="hostClose" data-arm>Spiel schließen</button></div></div>` : ''}
   ${ps ? `<div class="card"><b>Du spielst mit:</b> ${esc(ps.name)} · Code ${fmtCode(ps.code)}
     <div class="row" style="margin-top:8px"><button class="btn pri" data-act="playResume">Zurück ins Spiel</button><button class="btn" data-act="playLeave">Verlassen</button></div></div>` : ''}
@@ -579,10 +585,10 @@ function vHome() {
   <h2 style="margin-top:22px">Spiel leiten</h2>
   <div class="tiles">
     <button class="tile" data-act="go" data-v="quizzes"><span class="ico">❓</span><b>Quiz</b><span class="mute small">Fertige Fragen aus 11 Themen inkl. Englisch-Vokabeln (auch für Kinder) oder eigene Fragen</span></button>
-    <div class="tile soon"><span class="ico">🎨</span><b>Montagsmaler</b><span class="mute small">kommt bald</span></div>
+    <button class="tile" data-act="gSetup" data-t="draw"><span class="ico">🎨</span><b>Montagsmaler</b><span class="mute small">Einer zeichnet, alle raten – jeder gegen jeden oder in 2 Teams</span></button>
+    <button class="tile" data-act="gSetup" data-t="ships"><span class="ico">🚢</span><b>Schiffe versenken</b><span class="mute small">Alle gegen die Flotte oder Duell zu zweit</span></button>
     <div class="tile soon"><span class="ico">☁️</span><b>Wortwolke</b><span class="mute small">kommt bald</span></div>
     <div class="tile soon"><span class="ico">↕️</span><b>Reihenfolge</b><span class="mute small">kommt bald</span></div>
-    <div class="tile soon"><span class="ico">🚢</span><b>Schiffe versenken</b><span class="mute small">kommt bald</span></div>
   </div>
   <div class="row" style="margin-top:18px"><button class="btn" data-act="go" data-v="help">📖 Anleitung</button><button class="btn" data-act="go" data-v="settings">⚙ Einstellungen</button></div>`;
 }
@@ -652,6 +658,7 @@ function startPlayer(code, name) {
 }
 function onPub(old, pub) {
   if (!P) return;
+  if ((pub && pub.game) || (old && old.game)) return gOnPub(old, pub);
   const strip = x => x ? JSON.stringify({ ...x, live: null }) : String(x);
   if (old !== undefined && strip(old) === strip(pub)) return;
   if (pub && pub.phase === 'q' && (!old || old.phase !== 'q' || old.qi !== pub.qi)) {
@@ -671,11 +678,12 @@ function rerenderPlay() { if (VIEW === 'play') render(); }
 function vPlay() {
   if (!P) return `${topbar('')}<div class="card">Kein Spiel geöffnet.</div>`;
   const pub = P.pub;
-  const head = `<div class="topbar"><button class="back" data-act="playLeaveAsk">← Verlassen</button><div class="grow"></div><span class="badge">${esc(P.name)}</span></div>`;
+  const head = hostBar() || `<div class="topbar"><button class="back" data-act="playLeaveAsk">← Verlassen</button><div class="grow"></div><span class="badge">${esc(P.name)}</span></div>`;
   if (P.closed || pub === null) return head + `<div class="card center"><h2>Das Spiel ist beendet.</h2><p class="mute">Der Spielleiter hat den Raum geschlossen.</p><button class="btn pri" data-act="playLeave">Zur Startseite</button></div>`;
   if (P.kicked) return head + `<div class="card center"><h2>Du wurdest aus dem Spiel entfernt.</h2><button class="btn pri" data-act="go" data-v="home">Zur Startseite</button></div>`;
   if (false) return head + `<div class="card center"><h2>Das Spiel ist beendet.</h2><p class="mute">Der Spielleiter hat den Raum geschlossen.</p><button class="btn pri" data-act="playLeave">Zur Startseite</button></div>`;
   if (pub === undefined) return head + `<div class="card center"><span class="spin"></span> Verbinde …</div>`;
+  if (pub.game) return head + gPlay(pub);
   const nq = pub.qn || 0, title = esc(pub.title || '');
   if (pub.phase === 'lobby') {
     return head + `<div class="card center">
@@ -850,7 +858,9 @@ function vCat() {
   <label class="chk" style="margin-top:12px"><input type="checkbox" data-cf="est" ${CATSEL.est ? 'checked' : ''}> Schätzfragen mit dabei</label>
   </div>
   <p class="mute">${pool.length ? `${pool.length} passende Fragen im Katalog.` : 'Bitte mindestens ein Thema wählen.'}${pool.length && pool.length < CATSEL.n ? ' Es gibt weniger Fragen als gewünscht – das Quiz wird kürzer.' : ''}</p>
-  <button class="btn pri big full" data-act="catMake" ${pool.length ? '' : 'disabled'}>Quiz erstellen</button>
+  <button class="btn pri big full" data-act="catMake" ${pool.length ? '' : 'disabled'}>Quiz erstellen (Fragen ansehen und bearbeiten)</button>
+  <button class="btn big full" style="margin-top:8px" data-act="catStart" ${pool.length ? '' : 'disabled'}>▶ Erstellen &amp; sofort starten – ohne Vorschau</button>
+  <p class="hint center">„Ohne Vorschau“ ist ideal, wenn du selbst mitspielst: Du siehst die Fragen und Lösungen vorher nicht.</p>
   <p class="hint">Bereits gespielte Fragen kommen erst wieder dran, wenn die anderen aufgebraucht sind. Du kannst das fertige Quiz noch ändern.</p>`;
 }
 const saveCatSel = () => lsSet('mygame-catsel', CATSEL);
@@ -975,7 +985,9 @@ function importQuizText(txt) {
    Spielleiter: Spiel
    ========================================================= */
 let hostOff = [], ansOff = null, revealing = false, botTimers = [];
-const saveHost = () => { if (H) lsSet(K_HOST, { code: H.code, quiz: H.quiz, i: H.i, phase: H.phase, res: H.res, names: H.names, start: H.start, created: H.created }); };
+// alles außer Live-Daten (players, answers) und Feldern mit _ speichern
+const saveHost = () => { if (H) lsSet(K_HOST, Object.fromEntries(Object.entries(H).filter(([k]) => k[0] !== '_' && !['players', 'answers', 'allT', 'lastN'].includes(k)))); };
+const hTitle = h => h.quiz ? h.quiz.title : (h.title || 'Spiel');
 function stopHost() { hostOff.forEach(f => { try { f(); } catch (e) {} }); hostOff = []; if (ansOff) { ansOff(); ansOff = null; } botTimers.forEach(clearTimeout); botTimers = []; releaseWake(); }
 async function hostCreate(qz) {
   const probs = quizProblems(qz);
@@ -1015,10 +1027,11 @@ function hostOpen() {
     for (const u in H.players) H.names[u] = H.players[u].n;
     saveHost();
     updHostLive();
-    if (H.phase === 'lobby') { if (VIEW === 'host') render(); }
+    if (H.game) gOnPlayers();
+    if (H.phase === 'lobby') { if (VIEW === 'host' || (VIEW === 'play' && hostPlays())) render(); }
     checkAllAnswered();
   }));
-  if (H.phase === 'q') subAnswers();
+  if (H.game) gHostOpen(); else if (H.phase === 'q') subAnswers();
   requestWake();
   go('host');
 }
@@ -1044,7 +1057,7 @@ function checkAllAnswered() {
 function updHostLive() {
   if (VIEW !== 'host' || !H) return;
   const a = document.getElementById('hAns'); if (a) a.textContent = Object.keys(H.answers || {}).length;
-  ['hPl', 'hPl2'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = Object.keys(H.players).length; });
+  ['hPl', 'hPl2', 'hPl3'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = Object.keys(H.players).length; });
 }
 async function hostQuestion(i) {
   revealing = false;
@@ -1108,27 +1121,49 @@ async function hostRestart() {
 async function hostCloseRoom(code) {
   try {
     await DB.init();
+    try { await DB.update('', { ['draw/' + code]: null, ['secret/' + code]: null, ['guess/' + code]: null, ['shot/' + code]: null, ['fleet/' + code]: null }); } catch (e) { console.warn(e); }
     await DB.update('', { ['answers/' + code]: null, ['players/' + code]: null, ['rooms/' + code]: null });
   } catch (e) { console.warn(e); }
   stopHost(); H = null; lsSet(K_HOST, null);
+  if (P && P.code === code) { stopPlayer(); lsSet(K_PLAYER, null); }
+}
+const hostPlays = () => !!(H && P && P.code === H.code && !P.closed && !P.kicked);
+/* Leiste über dem eigenen Spielfeld, wenn der Spielleiter mitspielt */
+function hostBar() {
+  if (!hostPlays()) return null;
+  const b = (act, label, pri, extra = '') => `<button class="btn sm ${pri ? 'pri' : ''}" data-act="${act}" ${extra}>${label}</button>`;
+  const n = Object.keys(H.players).length;
+  let btns = [];
+  if (H.game) btns = gBarBtns(b);
+  else if (H.phase === 'lobby') btns.push(b('hostGo', 'Spiel starten ▶', 1, n ? '' : 'disabled'));
+  else if (H.phase === 'q') btns.push(b('hostReveal', 'Auflösen', 1));
+  else if (H.phase === 'reveal' || H.phase === 'board') btns.push(b('hostNext', H.i + 1 >= H.quiz.qs.length ? 'Endergebnis 🏁' : 'Nächste Frage ▶', 1));
+  else if (H.phase === 'end') btns.push(b('hostRestart', 'Nochmal'), b('hostEnd', 'Raum schließen', 1));
+  return `<div class="hbar"><span class="badge">${esc(P.name)}</span><span class="mute small">🛠 Code ${fmtCode(H.code)} · 👥 <span id="hPl3">${n}</span></span><div class="grow"></div>${btns.join('')}<button class="btn sm" data-act="toHost">🛠 Leitung</button></div>`;
 }
 function hostTop() {
   return `<div class="hostbar"><button class="back" data-act="hostHome">← Startseite</button><div class="grow"></div>
+    ${hostPlays() ? '<button class="btn sm pri" data-act="toPlay">🎮 Mein Spielfeld</button>' : (H.phase !== 'end' ? '<button class="btn sm" data-act="hostJoin">🎮 Selbst mitspielen</button>' : '')}
     <span class="badge">Code ${fmtCode(H.code)}</span><span class="badge grey">👥 <span id="hPl">${Object.keys(H.players).length}</span></span></div>`;
 }
-function vHost() {
-  if (!H) return vHome();
-  const top = hostTop();
-  const qz = H.quiz, nq = qz.qs.length;
-  if (H.phase === 'lobby') {
-    const url = joinUrl(H.code), ids = Object.keys(H.players);
-    return top + `<div class="card"><div class="lobby"><div>
-        <p class="mute" style="margin:0">${esc(qz.title)}</p>
+function hostInvite(title) {
+  const url = joinUrl(H.code);
+  return `<div class="card"><div class="lobby"><div>
+        <p class="mute" style="margin:0">${esc(title)}</p>
         <h2 style="margin-top:4px">Mitspielen: Link öffnen oder Code eingeben</h2>
         <div class="codebig">${fmtCode(H.code)}</div>
         <p class="linkbox" style="margin-top:12px">${esc(url)}</p>
         <div class="row"><button class="btn" data-act="copyLink">Link kopieren</button><button class="btn" data-act="waLink">Per WhatsApp einladen</button>${navigator.share ? '<button class="btn" data-act="shareLink">Teilen …</button>' : ''}</div>
-      </div><div class="qrbox" id="qr" data-url="${esc(url)}"></div></div></div>
+      </div><div class="qrbox" id="qr" data-url="${esc(url)}"></div></div></div>`;
+}
+function vHost() {
+  if (!H) return vHome();
+  if (H.game) return gHost();
+  const top = hostTop();
+  const qz = H.quiz, nq = qz.qs.length;
+  if (H.phase === 'lobby') {
+    const ids = Object.keys(H.players);
+    return top + hostInvite(qz.title) + `
       <div class="card"><div class="row between"><h2 style="margin:0">Spieler (${ids.length})</h2>${DB.local ? '<button class="btn sm" data-act="addBots">+3 Test-Spieler</button>' : ''}</div>
       <div class="pchips" style="margin-top:10px">${ids.length ? ids.map(u => `<span class="pchip ${H.players[u].on ? '' : 'off'}">${esc(H.players[u].n)}<button data-act="kick" data-u="${esc(u)}" title="Entfernen" aria-label="${esc(H.players[u].n)} entfernen">✕</button></span>`).join('') : '<span class="mute">Warte auf Spieler …</span>'}</div></div>
       <div class="row end"><button class="btn pri big" data-act="hostGo" ${ids.length ? '' : 'disabled'}>Spiel starten ▶</button></div>
@@ -1230,8 +1265,8 @@ function runBots() {
 let wake = null;
 async function requestWake() { try { if ('wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
 function releaseWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && H && VIEW === 'host') requestWake(); });
-addEventListener('beforeunload', e => { if (H && H.phase !== 'lobby' && H.phase !== 'end' && VIEW === 'host') { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && H && (VIEW === 'host' || VIEW === 'play')) requestWake(); });
+addEventListener('beforeunload', e => { if (H && H.phase !== 'lobby' && H.phase !== 'end' && (VIEW === 'host' || VIEW === 'play')) { e.preventDefault(); e.returnValue = ''; } });
 
 /* =========================================================
    Anleitung
@@ -1246,6 +1281,9 @@ function vHelp() {
   ${t('Fragenkatalog', '<p>Du musst nicht alle Fragen selbst schreiben: In der Quiz-Liste auf <b>🎲 Quiz aus dem Fragenkatalog</b> tippen, Themen und Schwierigkeit (Kinder, Leicht, Mittel, Schwer oder Gemischt) wählen, Anzahl festlegen – fertig. Die Antworten werden jedes Mal neu gemischt, schon gespielte Fragen kommen erst später wieder.</p>')}
   ${t('Vorlesen und Kindermodus', '<p>Auf dem Handy der Spieler liest <b>🔊</b> die Frage und die Antworten vor. Mit <b>Auto an</b> wird jede neue Frage automatisch vorgelesen. Im <b>Kindermodus</b> (Häkchen im Quiz) ist das automatische Vorlesen von Anfang an eingeschaltet, die Schrift ist größer und falsche Antworten werden freundlich kommentiert.</p>')}
   ${t('Quiz sichern oder weitergeben', '<p>Im Quiz unten <b>Exportieren</b> speichert eine Datei. Mit <b>Importieren</b> (in der Quiz-Liste) lädst du sie auf einem anderen Gerät.</p>')}
+  ${t('🎨 Montagsmaler', '<p>Startseite → <b>Montagsmaler</b>: Schwierigkeit der Begriffe, Zeit und Anzahl der Runden wählen, dann <b>Raum öffnen</b>. Im Raum wählst du <b>Jeder gegen jeden</b> oder <b>2 Teams</b> (zufällig eingeteilt, mit ⇄ kannst du Spieler tauschen).</p><p>Wer dran ist, bekommt 3 Wörter zur Auswahl und zeichnet auf dem Handy. Alle anderen sehen das Bild live und tippen ihre Tipps ein – kleine Tippfehler sind erlaubt. Nach der halben Zeit wird ein Buchstabe verraten.</p><p><b>Punkte (jeder gegen jeden):</b> Rater 1000 − 500 × (Zeit ÷ Zeitlimit), Zeichner bis zu 800 Punkte, je nachdem wie viele es erraten. <b>Teams:</b> Die Teams zeichnen abwechselnd, nur das eigene Team rät. Wer zuerst richtig rät, holt die Punkte fürs Team, dann ist die Runde vorbei.</p>')}
+  ${t('🚢 Schiffe versenken', '<p><b>Alle gegen die Flotte:</b> Die App versteckt eine Flotte. Jede Runde schießen alle gleichzeitig auf ein Feld. Treffer = 100 Punkte, wer ein Schiff versenkt, bekommt 200 extra. Das Spiel endet, wenn alle Schiffe versenkt sind.</p><p><b>Duell</b> (nur mit genau 2 Spielern): Jeder setzt seine Schiffe auf dem eigenen Handy (oder 🎲 zufällig), dann wird abwechselnd geschossen. Bei einem Treffer darf man nochmal. Schiffe dürfen sich nicht berühren. Wer nicht rechtzeitig schießt, für den schießt die App zufällig.</p>')}
+  ${t('🎮 Als Spielleiter selbst mitspielen', '<p>Im Raum oben auf <b>🎮 Selbst mitspielen</b> tippen und deinen Namen eingeben. Du bekommst dein eigenes Spielfeld wie alle anderen; oben bleibt eine Leiste mit den wichtigsten Spielleiter-Knöpfen (Starten, Auflösen, Weiter …). Mit <b>🛠 Leitung</b> wechselst du zur vollen Spielleiter-Ansicht und mit <b>🎮 Mein Spielfeld</b> zurück.</p><p>Damit es fair bleibt: Beim Fragenkatalog <b>Erstellen &amp; sofort starten – ohne Vorschau</b> wählen, dann siehst du die Lösungen vorher nicht. Beim Montagsmaler und bei Schiffe versenken zeigt die Spielleiter-Ansicht weder das Wort noch die Schiffe.</p>')}
   ${t('Grenzen', '<p>Bis zu ca. 90 Spieler gleichzeitig. Ein Spiel bleibt erhalten, bis der Spielleiter „Raum schließen“ tippt.</p>')}
   </div>`;
 }
@@ -1260,6 +1298,7 @@ const ACT = {
   catAll: () => { CATSEL.cats = FR.kategorien.map(c => c.id); saveCatSel(); render(); },
   catNone: () => { CATSEL.cats = []; saveCatSel(); render(); },
   catLvl: el => { CATSEL.lvl = el.dataset.l; saveCatSel(); render(); },
+  catStart: () => { const q = catBuild(CATSEL); if (!q) return toast('Keine passenden Fragen.'); q.id = 'q' + rid(); q.updated = Date.now(); QUIZZES.unshift(q); saveQuizzes(); ACT.hostStart({ dataset: { id: q.id } }); },
   catMake: () => { const q = catBuild(CATSEL); if (!q) return toast('Keine passenden Fragen.'); q.id = 'q' + rid(); q.updated = Date.now(); QUIZZES.unshift(q); saveQuizzes(); EDIT = q; go('edit'); toast('Quiz mit ' + q.qs.length + ' Fragen erstellt.'); },
   catRedo: () => { const q = catBuild(EDIT.gen); if (!q) return; Object.assign(EDIT, { qs: q.qs }); editChanged(true); toast('Neue Fragen gemischt.'); },
   speakQ: () => { if (P && P.pub && P.pub.q) speak(qSpeech(P.pub.q)); },
@@ -1319,8 +1358,14 @@ const ACT = {
   kick: el => { const u = el.dataset.u; const n = H.players[u] && H.players[u].n; if (confirm('„' + n + '“ aus dem Spiel entfernen?')) DB.remove('players/' + H.code + '/' + u).catch(e => toast(errMsg(e))); },
   addBots: () => addBots(),
   copyLink: () => copyText(joinUrl(H.code), 'Link kopiert.'),
-  waLink: () => window.open('https://wa.me/?text=' + encodeURIComponent('Spiel mit beim Quiz „' + H.quiz.title + '“! Code ' + fmtCode(H.code) + ': ' + joinUrl(H.code)), '_blank'),
-  shareLink: () => navigator.share({ title: 'MyGame', text: 'Spiel mit beim Quiz „' + H.quiz.title + '“! Code ' + fmtCode(H.code), url: joinUrl(H.code) }).catch(() => {}),
+  toHost: () => go('host'),
+  toPlay: () => { if (hostPlays()) go('play'); },
+  hostJoin: () => {
+    const name = (prompt('Dein Name zum Mitspielen:', lsGet(K_NAME, '')) || '').trim();
+    if (name) doJoin(H.code, name);
+  },
+  waLink: () => window.open('https://wa.me/?text=' + encodeURIComponent(inviteText() + ': ' + joinUrl(H.code)), '_blank'),
+  shareLink: () => navigator.share({ title: 'MyGame', text: inviteText(), url: joinUrl(H.code) }).catch(() => {}),
   csv: () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([resultCsv()], { type: 'text/csv;charset=utf-8' }));
@@ -1329,6 +1374,8 @@ const ACT = {
   },
   copyRes: () => copyText(resultText(), 'Ergebnis kopiert.')
 };
+Object.assign(ACT, GACT);
+function inviteText() { return (H.game ? GICON[H.game] + ' Spiel mit bei „' + hTitle(H) + '“' : '❓ Spiel mit beim Quiz „' + hTitle(H) + '“') + '! Code ' + fmtCode(H.code); }
 function copyText(t, msg) {
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(msg)).catch(() => { prompt('Zum Kopieren:', t); });
 }
@@ -1351,6 +1398,7 @@ document.addEventListener('keydown', e => {
   else if (id === 'jcode') document.getElementById('jname').focus();
   else if (id === 'jname') ACT.join();
   else if (id === 'estIn') ACT.sendEst();
+  else if (id === 'gGuess') ACT.gGuess();
 });
 document.addEventListener('input', e => {
   const el = e.target;
@@ -1391,6 +1439,7 @@ function tick() {
     const q = H.quiz.qs[H.i];
     if (q && q.lim && DB.now() > H.start + q.lim * 1000 + 600) hostReveal();
   }
+  if (H && H.game) gTick();
   if (VIEW === 'play' && P && P.pub && P.pub.phase === 'q' && P.my[P.pub.qi] === undefined) {
     const q = P.pub.q;
     if (q && q.lim && q.start && DB.now() > q.start + q.lim * 1000 && !P.expShown) { P.expShown = P.pub.qi + 1; render(); }
@@ -1413,7 +1462,7 @@ setInterval(tick, 250);
   }
   go('home');
 })();
-if (TESTHOOK) window.__MG = { DB, get H() { return H; }, get P() { return P; }, scoreQuestion, totals, speedPts, LOCAL };
+if (TESTHOOK) window.__MG = { DB, get H() { return H; }, get P() { return P; }, scoreQuestion, totals, speedPts, LOCAL, G: { gNorm, gMatch, gFleetOk, gRandFleet, gApplyShot } };
 </script>
 <script>if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__mgr){window.__mgr=1;location.reload();}});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>

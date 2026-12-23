@@ -1,5 +1,5 @@
-// MyGame 1.0.0 - Offline-Zwischenspeicher (Seite immer zuerst aus dem Netz)
-var CACHE = 'mygame-1.0.0';
+// MyGame 1.0.1 - Offline-Zwischenspeicher (Seite immer zuerst aus dem Netz)
+var CACHE = 'mygame-1.0.1';
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "lib/fragen.js", "lib/qrcode.js"];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

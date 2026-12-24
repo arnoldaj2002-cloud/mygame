@@ -311,7 +311,7 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <script src="lib/rad.js"></script>
 <script>
 'use strict';
-var VERSION = '1.4.1', VERSION_DATE = '24.12.2026';
+var VERSION = '1.4.2', VERSION_DATE = '24.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -1073,7 +1073,7 @@ function mathQuiz(s) {
     return div ? { id: rid(), k: 'num', t: (a * b) + ' : ' + a + ' = ?', lim: s.lim, v: b } : { id: rid(), k: 'num', t: a + ' × ' + b + ' = ?', lim: s.lim, v: a * b };
   });
   const name = s.op === 3 ? 'Geteilt' : s.op === 2 ? '1×1 + Geteilt' : '1×1';
-  return { id: 'q' + rid(), title: name + ' (1–' + s.max + ')', sc: s.kids ? 'simple' : 'speed', board: true, kids: !!s.kids, intro: 1500, qs, updated: Date.now() };
+  return { id: 'q' + rid(), title: name + ' (1–' + s.max + ')', sc: s.kids ? 'simple' : 'speed', board: true, kids: !!s.kids, intro: 3500, qs, updated: Date.now() };
 }
 function vMath() {
   const s = mathSet();
@@ -1093,7 +1093,7 @@ function vMath() {
 /* =========================================================
    Zwischen-Animation vor jeder Frage (wechselnde Stile)
    ========================================================= */
-const INTRO_MS = 3000;
+const INTRO_MS = 5000;
 const qS = q => (q && q.start ? q.start + (q.intro || 0) : 0);
 let introT = null;
 function showIntro(qi, qn, q, until) {

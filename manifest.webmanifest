@@ -1,7 +1,7 @@
 {
  "name": "MyGame",
  "short_name": "MyGame",
- "description": "Quiz, Montagsmaler und Schiffe versenken live mit allen",
+ "description": "Quiz, 1×1, Montagsmaler, Dreh & Rate und Schiffe versenken live mit allen",
  "lang": "de",
  "start_url": "./index.html",
  "scope": "./",

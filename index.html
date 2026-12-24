@@ -7,7 +7,7 @@
 <title>MyGame</title>
 <link rel="stylesheet" href="lib/fonts.css">
 <script>try{var t=localStorage.getItem('mygame-theme');t=t&&JSON.parse(t);if(t==='show'||t==='fresh')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
-<meta name="description" content="Quiz, Montagsmaler und Schiffe versenken live mit allen – jeder spielt auf seinem Handy"><meta property="og:type" content="website"><meta property="og:site_name" content="MyGame"><meta property="og:locale" content="de_DE"><meta property="og:title" content="MyGame – spiel mit!"><meta property="og:description" content="Quiz, Montagsmaler und Schiffe versenken – Code eingeben, Namen wählen, los geht’s!"><meta property="og:url" content="https://arnoldaj2002-cloud.github.io/mygame/"><meta property="og:image" content="https://arnoldaj2002-cloud.github.io/mygame/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyGame">
+<meta name="description" content="Quiz, 1×1, Montagsmaler, Dreh &amp; Rate und Schiffe versenken live mit allen – jeder spielt auf seinem Handy"><meta property="og:type" content="website"><meta property="og:site_name" content="MyGame"><meta property="og:locale" content="de_DE"><meta property="og:title" content="MyGame – spiel mit!"><meta property="og:description" content="Quiz, 1×1, Montagsmaler, Dreh &amp; Rate und Schiffe versenken – Code eingeben, Namen wählen, los geht’s!"><meta property="og:url" content="https://arnoldaj2002-cloud.github.io/mygame/"><meta property="og:image" content="https://arnoldaj2002-cloud.github.io/mygame/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyGame">
 <style>
 :root{
   --bg:#f4f3fb; --card:#fff; --ink:#1c1b29; --mute:#6b6a7d; --line:#e3e1ef;
@@ -150,8 +150,60 @@ table.res td.n,table.res th.n{text-align:right;font-variant-numeric:tabular-nums
 .spin{display:inline-block;width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--pri);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
 .est{font-size:2rem;font-weight:900;color:var(--ok)}
+.cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 16px;padding:12px 4px;min-height:80px}
+.cloud span{font-weight:800;line-height:1.05;overflow-wrap:anywhere}
+.cloud span i{font-style:normal;font-size:.45em;opacity:.7;margin-left:3px;vertical-align:super}
+.ordl{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.ordl li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--soft,rgba(127,127,127,.12));font-weight:700}
+.ordl li b{min-width:1.8em;height:1.8em;border-radius:99px;background:var(--pri);color:var(--card);display:inline-flex;align-items:center;justify-content:center}
+.ordl li.ok{box-shadow:0 0 0 2px var(--ok)}
+.ordl li.no{box-shadow:0 0 0 2px var(--bad);opacity:.85}
+.ordl li .m{margin-left:auto}
+.ansbtn .onum{margin-left:auto;min-width:1.7em;height:1.7em;border-radius:99px;background:#fff;color:#111;font-weight:900;display:inline-flex;align-items:center;justify-content:center}
 details.help{border-top:1px solid var(--line);padding:10px 0}
 details.help summary{cursor:pointer;font-weight:700}
+.npad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:10px auto 0}
+.npad button{font-size:1.8rem;font-weight:900;padding:14px 0;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-family:inherit}
+.npad button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.npad button:active{transform:scale(.95)}
+.ndisp{font-size:3rem;font-weight:900;text-align:center;min-height:1.3em;border-bottom:3px solid var(--pri);max-width:240px;margin:6px auto 0;letter-spacing:2px}
+.mathq{font-size:clamp(3rem,16vw,6.5rem);font-weight:900;text-align:center;line-height:1.1;margin:10px 0}
+.cpl{list-style:none;padding:0;margin:0}
+.cpl li{display:flex;gap:10px;align-items:flex-start;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.cpl li .bx{flex:0 0 26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;margin-top:1px}
+.cpl li.on .bx{background:var(--pri);border-color:var(--pri);color:var(--card)}
+.cpl li.on{background:rgba(127,127,127,.08)}
+.cpl li .qt{font-weight:600}
+.cpl li .an{font-size:.85rem;color:var(--ok);margin-top:2px}
+.cpl li .mt{font-size:.78rem;opacity:.75}
+.cpbar{position:sticky;bottom:0;z-index:5;background:var(--card);border-top:2px solid var(--line);padding:10px;margin:0 -4px;border-radius:14px 14px 0 0;box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+/* Zwischen-Animation vor jeder Frage */
+#intro{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;color:#fff;text-align:center;background:radial-gradient(circle at 50% 40%,#5b2bb3,#140834 70%);animation:inFade .25s ease-out}
+html[data-theme=fresh] #intro{background:radial-gradient(circle at 50% 40%,#ff7a59,#3a2a8c 75%)}
+#intro.out{animation:inOut .35s ease-in forwards}
+#intro .ib{position:relative;z-index:2;padding:20px}
+#intro .il{font-size:clamp(1rem,3.5vw,1.6rem);font-weight:800;letter-spacing:3px;text-transform:uppercase;opacity:.9}
+#intro .it{font-family:var(--hf,inherit);font-size:clamp(3.2rem,16vw,8rem);line-height:1;font-weight:900;margin:6px 0;text-shadow:0 6px 30px rgba(0,0,0,.45)}
+#intro .num{font-family:var(--hf,inherit);font-size:clamp(5rem,30vw,14rem);font-weight:900;line-height:1;color:#f5c542;text-shadow:0 8px 40px rgba(0,0,0,.5);display:inline-block}
+#intro .num.pop{animation:inPop .9s cubic-bezier(.2,1.6,.4,1)}
+#intro .ic{font-size:clamp(3rem,14vw,6rem);display:inline-block;animation:inSpin 1.2s ease-out}
+#intro .rays{position:absolute;inset:-50%;background:repeating-conic-gradient(rgba(255,255,255,.09) 0 10deg,transparent 10deg 20deg);animation:inRot 9s linear infinite}
+#intro .tiles{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;opacity:.9}
+#intro .tiles i{display:block;animation:inTile 2.8s ease-in-out forwards}
+#intro .bar{width:min(70vw,420px);height:12px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;margin:18px auto 0}
+#intro .bar i{display:block;height:100%;background:#f5c542;width:0;animation:inBar linear forwards}
+#intro .sl{animation:inSlide .6s cubic-bezier(.2,1.3,.4,1)}
+#intro .ring{width:min(46vw,230px);height:min(46vw,230px);border-radius:50%;margin:10px auto;display:flex;align-items:center;justify-content:center;background:conic-gradient(#f5c542 var(--p,0%),rgba(255,255,255,.15) 0)}
+#intro .ring span{width:82%;height:82%;border-radius:50%;background:#1c0b42;display:flex;align-items:center;justify-content:center;font-family:var(--hf,inherit);font-size:clamp(3rem,14vw,6rem);font-weight:900}
+@keyframes inFade{from{opacity:0}to{opacity:1}}
+@keyframes inOut{to{opacity:0;transform:scale(1.15)}}
+@keyframes inPop{0%{transform:scale(.2);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
+@keyframes inSpin{from{transform:rotate(-360deg) scale(.2)}to{transform:none}}
+@keyframes inRot{to{transform:rotate(360deg)}}
+@keyframes inTile{0%{transform:scale(0) rotate(90deg)}35%{transform:scale(1) rotate(0)}100%{transform:scale(1);opacity:.35}}
+@keyframes inBar{to{width:100%}}
+@keyframes inSlide{from{transform:translateX(-120vw)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){#intro *,#intro{animation-duration:.01s!important}}
 .cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .cat{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:10px;cursor:pointer;font-weight:600;text-align:left;min-height:48px}
 .cat.on{border-color:var(--pri);background:var(--soft)}
@@ -254,10 +306,12 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="lib/qrcode.js"></script>
 <script src="lib/fragen.js"></script>
+<script src="lib/fragen2.js"></script>
 <script src="lib/spiele.js"></script>
+<script src="lib/rad.js"></script>
 <script>
 'use strict';
-var VERSION = '1.3.0', VERSION_DATE = '23.12.2026';
+var VERSION = '1.4.0', VERSION_DATE = '24.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -427,6 +481,9 @@ let QUIZZES = loadQuizzes();
 const saveQuizzes = () => lsSet(K_QUIZ, QUIZZES);
 const findQuiz = id => QUIZZES.find(q => q.id === id);
 function newQuestion(k, lim) {
+  if (k === 'order') return { id: rid(), k: 'order', t: '', lim: lim || 30, o: [{ t: '' }, { t: '' }, { t: '' }, { t: '' }] };
+  if (k === 'word') return { id: rid(), k: 'word', t: '', lim: lim || 30, n: 1 };
+  if (k === 'num') return { id: rid(), k: 'num', t: '', lim: lim || 15, v: '' };
   return k === 'est' ? { id: rid(), k: 'est', t: '', lim: lim || 30, v: '', unit: '' }
     : { id: rid(), k: 'mc', t: '', lim: lim || 20, o: [{ t: '', ok: true }, { t: '', ok: false }, { t: '', ok: false }, { t: '', ok: false }] };
 }
@@ -436,7 +493,11 @@ function quizProblems(qz) {
   qz.qs.forEach((q, i) => {
     const n = 'Frage ' + (i + 1) + ': ';
     if (!String(q.t).trim()) p.push(n + 'Fragetext fehlt.');
-    if (q.k === 'mc') {
+    if (q.k === 'word') return;
+    if (q.k === 'order') {
+      if (q.o.filter(o => String(o.t).trim()).length < 3) p.push(n + 'mindestens 3 Einträge nötig.');
+      if (q.o.some(o => !String(o.t).trim())) p.push(n + 'leerer Eintrag – ausfüllen oder entfernen.');
+    } else if (q.k === 'mc') {
       if (q.o.filter(o => String(o.t).trim()).length < 2) p.push(n + 'mindestens 2 Antworten nötig.');
       if (q.o.some(o => !String(o.t).trim())) p.push(n + 'leere Antwort – ausfüllen oder entfernen.');
     } else if (!isFinite(parseNum(q.v))) p.push(n + 'richtige Zahl fehlt.');
@@ -444,7 +505,7 @@ function quizProblems(qz) {
   return p;
 }
 const parseNum = v => { if (typeof v === 'number') return v; const s = String(v == null ? '' : v).trim().replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); };
-const qKind = q => q.k === 'est' ? 'Schätzfrage' : (q.o.some(o => o.ok) ? (q.o.filter(o => o.ok).length > 1 ? 'Auswahl (mehrere richtig)' : 'Auswahl') : 'Umfrage');
+const qKind = q => q.k === 'num' ? 'Rechenaufgabe' : q.k === 'est' ? 'Schätzfrage' : q.k === 'order' ? 'Reihenfolge' : q.k === 'word' ? 'Wortwolke' : (q.o.some(o => o.ok) ? (q.o.filter(o => o.ok).length > 1 ? 'Auswahl (mehrere richtig)' : 'Auswahl') : 'Umfrage');
 
 /* =========================================================
    Wertung
@@ -454,9 +515,53 @@ function speedPts(ms, lim) {
   return Math.round(1000 * (1 - 0.5 * Math.min(Math.max(ms, 0), L) / L));
 }
 // Wertet eine Frage aus: answers = {uid:{a,t}}
-function scoreQuestion(q, answers, start, sc) {
+const wNorm = w => String(w == null ? '' : w).trim().replace(/\s+/g, ' ').slice(0, 30);
+function wordCount(list) {
+  const m = new Map();
+  list.forEach(w => { const k = w.toLowerCase(); const e = m.get(k); if (e) e[1]++; else m.set(k, [w, 1]); });
+  return [...m.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 60);
+}
+const toArr = a => Array.isArray(a) ? a : (a && typeof a === 'object' ? Object.keys(a).sort((x, y) => x - y).map(k => a[k]) : [a]);
+function scoreQuestion(q, answers, start, sc, perm) {
   const r = {}, res = { n: 0 };
   const ids = Object.keys(answers || {});
+  if (q.k === 'word') {
+    const all = [];
+    for (const u of ids) {
+      const seen = new Set();
+      const a = toArr(answers[u].a).map(wNorm).filter(w => w && !seen.has(w.toLowerCase()) && seen.add(w.toLowerCase())).slice(0, 3);
+      all.push(...a);
+      r[u] = { a, ms: Math.max(0, (answers[u].t || start) - start), ok: -2, p: 0 };
+      res.n++;
+    }
+    res.words = wordCount(all); res.poll = true;
+    return { r, res };
+  }
+  if (q.k === 'num') {
+    const v = parseNum(q.v); res.v = v; res.okn = 0;
+    for (const u of ids) {
+      const a = parseNum(answers[u].a), ms = Math.max(0, (answers[u].t || start) - start);
+      const ok = isFinite(a) && a === v;
+      if (ok) res.okn++;
+      r[u] = { a: isFinite(a) ? a : null, ms, ok: ok ? 1 : 0, p: ok ? (sc === 'speed' ? speedPts(ms, q.lim) : 1) : 0 };
+      res.n++;
+    }
+    return { r, res };
+  }
+  if (q.k === 'order') {
+    const n = q.o.length, pm = perm || q.o.map((_, k) => k);
+    res.order = q.o.map(o => o.t); res.full = 0;
+    for (const u of ids) {
+      const a = toArr(answers[u].a).map(Number).filter(d => d >= 0 && d < n).map(d => pm[d]);
+      const ms = Math.max(0, (answers[u].t || start) - start);
+      const pos = a.filter((v, k) => v === k).length;
+      const ok = a.length === n && pos === n;
+      if (ok) res.full++;
+      r[u] = { a, ms, pos, ok: ok ? 1 : 0, p: ok ? (sc === 'speed' ? speedPts(ms, q.lim) : 1) : 0 };
+      res.n++;
+    }
+    return { r, res };
+  }
   if (q.k === 'mc') {
     const okIdx = q.o.map((o, i) => o.ok ? i : -1).filter(i => i >= 0);
     const cnt = q.o.map(() => 0);
@@ -542,7 +647,7 @@ function go(v, arg) {
   window.scrollTo(0, 0);
 }
 function render() {
-  const f = ({ home: vHome, join: vJoin, play: vPlay, quizzes: vQuizzes, edit: vEdit, host: vHost, help: vHelp, cat: vCat, settings: vSettings, gsetup: vGSetup })[VIEW] || vHome;
+  const f = ({ home: vHome, join: vJoin, play: vPlay, quizzes: vQuizzes, edit: vEdit, host: vHost, help: vHelp, cat: vCat, catpick: vCatPick, math: vMath, settings: vSettings, gsetup: vGSetup })[VIEW] || vHome;
   app.className = (VIEW === 'host') ? 'wide' : '';
   applyTheme(VIEW === 'play' && P && P.pub && P.pub.theme ? P.pub.theme : myTheme());
   const ae = document.activeElement;
@@ -571,7 +676,7 @@ function vHome() {
   const hs = lsGet(K_HOST, null), ps = lsGet(K_PLAYER, null);
   return `
   <div class="brand">${LOGO}<b>MyGame</b></div>
-  <p class="mute">Quiz, Montagsmaler und Schiffe versenken live mit allen – jeder spielt auf seinem eigenen Handy.</p>
+  <p class="mute">Quiz, 1×1, Montagsmaler, Dreh &amp; Rate und Schiffe versenken live mit allen – jeder spielt auf seinem eigenen Handy.</p>
   ${hs ? `<div class="card"><b>Laufendes Spiel als Spielleiter:</b> ${esc(hTitle(hs))} · Code ${fmtCode(hs.code)}
     <div class="row" style="margin-top:8px"><button class="btn pri" data-act="hostResume">Fortsetzen</button><button class="btn bad" data-act="hostClose" data-arm>Spiel schließen</button></div></div>` : ''}
   ${ps ? `<div class="card"><b>Du spielst mit:</b> ${esc(ps.name)} · Code ${fmtCode(ps.code)}
@@ -587,8 +692,10 @@ function vHome() {
     <button class="tile" data-act="go" data-v="quizzes"><span class="ico">❓</span><b>Quiz</b><span class="mute small">Fertige Fragen aus 11 Themen inkl. Englisch-Vokabeln (auch für Kinder) oder eigene Fragen</span></button>
     <button class="tile" data-act="gSetup" data-t="draw"><span class="ico">🎨</span><b>Montagsmaler</b><span class="mute small">Einer zeichnet, alle raten – jeder gegen jeden oder in 2 Teams</span></button>
     <button class="tile" data-act="gSetup" data-t="ships"><span class="ico">🚢</span><b>Schiffe versenken</b><span class="mute small">Alle gegen die Flotte oder Duell zu zweit</span></button>
-    <div class="tile soon"><span class="ico">☁️</span><b>Wortwolke</b><span class="mute small">kommt bald</span></div>
-    <div class="tile soon"><span class="ico">↕️</span><b>Reihenfolge</b><span class="mute small">kommt bald</span></div>
+    <button class="tile" data-act="go" data-v="math"><span class="ico">✖️</span><b>1×1</b><span class="mute small">Wer rechnet am schnellsten? Zahlenraum einstellbar – ideal für Kinder</span></button>
+    <button class="tile" data-act="gSetup" data-t="wheel"><span class="ico">🎡</span><b>Dreh &amp; Rate</b><span class="mute small">Rad drehen, Buchstaben raten, Begriff lösen – reihum gegeneinander</span></button>
+    <button class="tile" data-act="qNewKind" data-k="word"><span class="ico">☁️</span><b>Wortwolke</b><span class="mute small">Alle schicken Wörter – häufige Antworten werden groß. Ideal für Umfragen und Ideen</span></button>
+    <button class="tile" data-act="qNewKind" data-k="order"><span class="ico">↕️</span><b>Reihenfolge</b><span class="mute small">Begriffe in die richtige Reihenfolge bringen – auch im Fragenkatalog</span></button>
   </div>
   <div class="row" style="margin-top:18px"><button class="btn" data-act="go" data-v="help">📖 Anleitung</button><button class="btn" data-act="go" data-v="settings">⚙ Einstellungen</button></div>`;
 }
@@ -662,12 +769,13 @@ function onPub(old, pub) {
   const strip = x => x ? JSON.stringify({ ...x, live: null }) : String(x);
   if (old !== undefined && strip(old) === strip(pub)) return;
   if (pub && pub.phase === 'q' && (!old || old.phase !== 'q' || old.qi !== pub.qi)) {
-    P.sel = [];
+    P.sel = []; P.num = '';
     if (P.my[pub.qi] === undefined) {
       DB.get('answers/' + P.code + '/' + pub.qi + '/' + DB.uid).then(v => { if (v && P && P.pub && P.pub.qi === pub.qi) { P.my[pub.qi] = v.a; lsSet(kMy(P.code), P.my); rerenderPlay(); } }).catch(() => {});
     }
     if (pub.qi === 0 && old && old.phase === 'lobby') { P.my = {}; lsSet(kMy(P.code), P.my); }
-    if (old !== undefined && ttsAuto(pub.kids) && pub.q) setTimeout(() => speak(qSpeech(pub.q)), 300);
+    if (old !== undefined && pub.q && pub.q.intro && !hostPlays()) showIntro(pub.qi, pub.qn, pub.q, qS(pub.q));
+    if (old !== undefined && ttsAuto(pub.kids) && pub.q) setTimeout(() => { if (P && P.pub && P.pub.qi === pub.qi && P.pub.phase === 'q' && ttsAuto(pub.kids)) speak(qSpeech(pub.q)); }, Math.max(300, qS(pub.q) - DB.now() + 200));
   }
   if (pub && pub.phase === 'lobby') { P.my = {}; lsSet(kMy(P.code), {}); }
   rerenderPlay();
@@ -695,14 +803,15 @@ function vPlay() {
   }
   const q = pub.q || {};
   const spk = TTS.ok && pub.phase === 'q' ? `<button class="spk" data-act="speakQ" aria-label="Frage vorlesen">🔊</button><button class="spk ${ttsAuto(pub.kids) ? 'on' : ''}" data-act="ttsAuto" style="font-size:.8rem" title="Jede Frage automatisch vorlesen">Auto ${ttsAuto(pub.kids) ? 'an' : 'aus'}</button>` : '';
-  const qhead = `<div class="row between"><span><span class="badge">Frage ${pub.qi + 1} / ${nq}</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}</span><span class="row">${spk}${pub.phase === 'q' && q.lim ? `<span class="cd" data-end="${(q.start || 0) + q.lim * 1000}" data-lim="${q.lim}"></span>` : ''}</span></div>
+  const qhead = `<div class="row between"><span><span class="badge">Frage ${pub.qi + 1} / ${nq}</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}</span><span class="row">${spk}${pub.phase === 'q' && q.lim ? `<span class="cd" data-end="${qS(q) + q.lim * 1000}" data-lim="${q.lim}"></span>` : ''}</span></div>
     <div class="qtitle" ${pub.kids ? 'style="font-size:1.6rem"' : ''}>${esc(q.t)}</div>`;
   const mine = P.my[pub.qi];
   if (pub.phase === 'q') {
-    const expired = q.lim && q.start && DB.now() > q.start + q.lim * 1000;
+    const expired = q.lim && q.start && DB.now() > qS(q) + q.lim * 1000;
+    if (q.start && DB.now() < qS(q) && mine === undefined) return head + `<div class="card">${qhead}<div class="center" style="padding:20px 0"><span class="spin"></span><p class="mute">Gleich geht’s los …</p></div></div>`;
     if (mine !== undefined) {
       return head + `<div class="card">${qhead}<div class="center"><div class="big-ok">✓ Antwort abgegeben</div>
-        <p>${q.k === 'est' ? 'Deine Schätzung: <b>' + fmtN(mine) + ' ' + esc(q.unit || '') + '</b>' : 'Deine Wahl: <b>' + (Array.isArray(mine) ? mine : [mine]).map(i => LET[i]).join(', ') + '</b>'}</p>
+        <p>${q.k === 'num' ? 'Deine Antwort: <b>' + fmtN(mine) + '</b>' : q.k === 'word' ? 'Deine Antwort: <b>' + toArr(mine).map(esc).join(', ') + '</b>' : q.k === 'order' ? 'Deine Reihenfolge: <b>' + toArr(mine).map(i => LET[i]).join(' → ') + '</b>' : q.k === 'est' ? 'Deine Schätzung: <b>' + fmtN(mine) + ' ' + esc(q.unit || '') + '</b>' : 'Deine Wahl: <b>' + (Array.isArray(mine) ? mine : [mine]).map(i => LET[i]).join(', ') + '</b>'}</p>
         <p class="mute">Warte auf die Auflösung …</p></div></div>`;
     }
     if (expired) return head + `<div class="card">${qhead}<div class="center"><div class="big-bad">⏱ Zeit abgelaufen</div><p class="mute">Warte auf die Auflösung …</p></div></div>`;
@@ -711,6 +820,27 @@ function vPlay() {
         <label class="lbl" for="estIn">Deine Schätzung${q.unit ? ' (' + esc(q.unit) + ')' : ''}</label>
         <div class="row"><input id="estIn" inputmode="decimal" class="grow" style="flex:1 1 160px;font-size:1.4rem;font-weight:700" placeholder="Zahl" autocomplete="off" data-autofocus>
         <button class="btn pri big" data-act="sendEst">Abschicken</button></div></div>`;
+    }
+    if (q.k === 'num') {
+      const d = P.num || '';
+      return head + `<div class="card">${qhead.replace('class="qtitle"', 'class="qtitle mathq"')}
+        <div class="ndisp" id="ndisp">${esc(d) || '&nbsp;'}</div>
+        <div class="npad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-act="nKey" data-k="${n}">${n}</button>`).join('')}<button data-act="nKey" data-k="del" aria-label="Löschen">⌫</button><button data-act="nKey" data-k="0">0</button><button class="ok" data-act="nKey" data-k="ok">OK</button></div></div>`;
+    }
+    if (q.k === 'word') {
+      const n = Math.min(3, Math.max(1, +q.n || 1));
+      return head + `<div class="card">${qhead}
+        <label class="lbl">${n > 1 ? 'Bis zu ' + n + ' Wörter oder kurze Begriffe' : 'Dein Wort oder kurzer Begriff'}</label>
+        ${Array.from({ length: n }, (_, k) => `<input id="wIn${k}" class="wIn" maxlength="30" autocomplete="off" autocapitalize="sentences" style="font-size:1.3rem;margin-bottom:8px" placeholder="${n > 1 ? (k + 1) + '. Wort' : 'z. B. Pizza'}" ${k ? '' : 'data-autofocus'}>`).join('')}
+        <button class="btn pri big full" data-act="sendWords">Abschicken</button></div>`;
+    }
+    if (q.k === 'order') {
+      const opts = q.o || [], all = P.sel.length === opts.length;
+      return head + `<div class="card">${qhead}
+        <p class="mute">Tippe die Antworten <b>der Reihe nach</b> an (zuerst die 1.). Nochmal tippen nimmt sie wieder heraus.</p>
+        <div class="ans">${opts.map((t, i) => { const k = P.sel.indexOf(i); return `<button class="ansbtn ${k >= 0 ? 'sel' : ''}" style="--ac:${COLORS[i]}" data-act="pickO" data-i="${i}"><span class="let">${LET[i]}</span><span>${esc(t)}</span>${k >= 0 ? `<span class="onum">${k + 1}</span>` : ''}</button>`; }).join('')}</div>
+        <div class="row" style="margin-top:12px"><button class="btn" data-act="resetO" ${P.sel.length ? '' : 'disabled'}>↺ Neu anfangen</button><button class="btn pri big grow" data-act="sendOrder" ${all ? '' : 'disabled'}>${all ? 'Abschicken' : 'Noch ' + (opts.length - P.sel.length) + ' antippen'}</button></div>
+      </div>`;
     }
     const opts = q.o || [];
     const multi = !!q.multi;
@@ -726,13 +856,14 @@ function vPlay() {
   if (pub.phase === 'reveal') {
     const res = pub.res || {};
     let verdict;
-    if (res.poll) verdict = `<div class="big-ok" style="color:var(--pri)">Danke für deine Stimme!</div>`;
+    if (res.poll) verdict = `<div class="big-ok" style="color:var(--pri)">${q.k === 'word' ? 'Danke für deine Antwort!' : 'Danke für deine Stimme!'}</div>`;
     else if (!me || me.ok === -1) verdict = `<div class="big-bad">Keine Antwort</div>`;
     else if (q.k === 'est') verdict = me.ok === 1 ? `<div class="big-ok">Am nächsten dran! +${me.d}</div>` : `<div class="big-ok" style="color:var(--warn)">+${me.d} Punkte</div>`;
     else if (pub.kids) verdict = me.ok === 1 ? `<div class="big-ok">Super, richtig! 🎉 +${me.d}</div>` : `<div class="big-bad" style="color:var(--warn);font-size:1.5rem">Knapp daneben – beim nächsten Mal klappt's! 💪</div>`;
+    else if (q.k === 'order' && me.ok !== 1) verdict = `<div class="big-bad">Leider nicht ganz</div><p>${toArr(me.a).filter((v, k) => v === k).length} von ${(q.o || []).length} an der richtigen Stelle</p>`;
     else verdict = me.ok === 1 ? `<div class="big-ok">Richtig! +${me.d}</div>` : `<div class="big-bad">Leider falsch</div>`;
     const timeLine = me && me.ms >= 0 && !res.poll ? `<p class="mute">Deine Zeit: ${fmtS(me.ms)}${q.k === 'est' && me.a != null ? ' · Deine Schätzung: ' + fmtN(me.a) + ' ' + esc(q.unit || '') : ''}</p>` : '';
-    return head + `<div class="card">${qhead}<div class="center">${verdict}${timeLine}</div>${resultBlock(q, res, me && Array.isArray(me.a) ? me.a : null)}</div>
+    return head + `<div class="card">${qhead}<div class="center">${verdict}${timeLine}</div>${resultBlock(q, res, me && me.a != null && typeof me.a === 'object' ? toArr(me.a) : null)}</div>
       <div class="card"><h2 class="center" style="margin-top:0">Zwischenstand nach Frage ${pub.qi + 1} von ${nq}</h2><div class="center">${rankLine}</div>${boardList(board, 5, DB.uid)}</div>`;
   }
   if (pub.phase === 'board') {
@@ -762,8 +893,23 @@ async function sendAnswer(a) {
 }
 
 /* gemeinsame Bausteine für Ergebnis-Anzeige */
+function cloudHtml(words) {
+  if (!words || !words.length) return '<p class="mute center">Noch keine Antworten.</p>';
+  const max = Math.max(...words.map(w => w[1]));
+  const arr = [];
+  words.forEach((w, i) => { if (i % 2) arr.push(w); else arr.unshift(w); });
+  return `<div class="cloud">${arr.map(([t, c]) => { const i = words.findIndex(w => w[0] === t); return `<span style="font-size:${(1 + 2.6 * Math.pow(c / max, .8)).toFixed(2)}rem;color:${COLORS[i % COLORS.length]}">${esc(t)}${c > 1 ? `<i>${c}</i>` : ''}</span>`; }).join('')}</div>`;
+}
 function resultBlock(q, res, mine) {
   if (!res) return '';
+  if (q.k === 'num') return `<div class="center" style="margin-top:10px"><p class="mute">Richtige Antwort</p><div class="est">${fmtN(res.v)}</div><p class="mute">${res.okn || 0} von ${res.n || 0} richtig</p></div>`;
+  if (q.k === 'word') return `${cloudHtml(res.words)}<p class="mute center">${res.n || 0} Antwort${res.n === 1 ? '' : 'en'}${mine && mine.length ? ' · Deine: ' + mine.map(esc).join(', ') : ''}</p>`;
+  if (q.k === 'order') {
+    const ord = res.order || [];
+    return `<p class="mute" style="margin:12px 0 0">Richtige Reihenfolge</p><ol class="ordl">${ord.map((t, k) => `<li class="ok"><b>${k + 1}</b><span>${esc(t)}</span></li>`).join('')}</ol>
+      ${mine ? `<p class="mute" style="margin:10px 0 0">Deine Reihenfolge</p><ol class="ordl">${mine.map((v, k) => `<li class="${v === k ? 'ok' : 'no'}"><b>${k + 1}</b><span>${esc(ord[v] || '?')}</span><span class="m">${v === k ? '✓' : '✗'}</span></li>`).join('')}</ol>` : ''}
+      <p class="mute center">${res.full || 0} von ${res.n || 0} hatten alles richtig</p>`;
+  }
   if (q.k === 'est') {
     return `<div class="center" style="margin-top:10px"><p class="mute">Richtige Antwort</p><div class="est">${fmtN(res.v)} ${esc(q.unit || '')}</div>
       ${res.avg != null ? `<p class="mute">Durchschnitt aller Schätzungen: <b>${fmtN(res.avg)} ${esc(q.unit || '')}</b> · ${res.n} Antwort${res.n === 1 ? '' : 'en'}</p>` : '<p class="mute">Keine Schätzungen abgegeben.</p>'}</div>`;
@@ -798,6 +944,7 @@ const catLabel = id => { const c = FR.kategorien.find(k => k.id === id); return 
 const lvlName = id => id === 'mix' ? 'Gemischt' : ((FR.stufen.find(x => x.id === id) || {}).name || '');
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function catParse(line, cat, src) {
+  if (line[0] === '>') { const p = line.slice(1).split('|'); return { k: 'order', t: p[0], o: p.slice(1).map(t => ({ t })), cat, src }; }
   const est = line[0] === '#';
   const p = (est ? line.slice(1) : line).split('|');
   if (est) return { k: 'est', t: p[0], v: parseNum(p[1]), unit: p[2] || '', cat, src };
@@ -808,6 +955,7 @@ function catPool(sel) {
   const pool = [];
   sel.cats.forEach(c => lv.forEach(l => ((FR.daten[c] || {})[l] || []).forEach((line, i) => {
     if (!sel.est && line[0] === '#') return;
+    if (sel.ord === false && line[0] === '>') return;
     pool.push({ line, cat: c, src: c + '.' + l + '.' + i });
   })));
   return pool;
@@ -828,7 +976,7 @@ function catBuild(sel) {
   const qs = shuffle(pick).map(x => {
     const q = catParse(x.line, x.cat, x.src);
     q.id = rid();
-    q.lim = sel.lim ? +sel.lim : (kids || q.k === 'est' ? 30 : 20);
+    q.lim = sel.lim ? +sel.lim : (kids || q.k !== 'mc' ? 30 : 20);
     if (q.k === 'mc') q.o = shuffle(q.o);
     return q;
   });
@@ -856,14 +1004,127 @@ function vCat() {
     <option value="simple" ${CATSEL.sc === 'simple' ? 'selected' : ''}>Nur richtig (1 Punkt je richtige Antwort)</option>
   </select>
   <label class="chk" style="margin-top:12px"><input type="checkbox" data-cf="est" ${CATSEL.est ? 'checked' : ''}> Schätzfragen mit dabei</label>
+  <label class="chk"><input type="checkbox" data-cf="ord" ${CATSEL.ord !== false ? 'checked' : ''}> Reihenfolge-Fragen mit dabei (z. B. „Sortiere von klein nach groß“)</label>
   </div>
   <p class="mute">${pool.length ? `${pool.length} passende Fragen im Katalog.` : 'Bitte mindestens ein Thema wählen.'}${pool.length && pool.length < CATSEL.n ? ' Es gibt weniger Fragen als gewünscht – das Quiz wird kürzer.' : ''}</p>
   <button class="btn pri big full" data-act="catMake" ${pool.length ? '' : 'disabled'}>Quiz erstellen (Fragen ansehen und bearbeiten)</button>
   <button class="btn big full" style="margin-top:8px" data-act="catStart" ${pool.length ? '' : 'disabled'}>▶ Erstellen &amp; sofort starten – ohne Vorschau</button>
+  <button class="btn big full" style="margin-top:8px" data-act="go" data-v="catpick">📋 Alle Fragen ansehen und selbst aussuchen</button>
   <p class="hint center">„Ohne Vorschau“ ist ideal, wenn du selbst mitspielst: Du siehst die Fragen und Lösungen vorher nicht.</p>
   <p class="hint">Bereits gespielte Fragen kommen erst wieder dran, wenn die anderen aufgebraucht sind. Du kannst das fertige Quiz noch ändern.</p>`;
 }
 const saveCatSel = () => lsSet('mygame-catsel', CATSEL);
+let CPICK = { sel: [], q: '', lvl: 'all', cats: null };
+function cpLines() {
+  const cats = CPICK.cats || FR.kategorien.map(c => c.id), out = [];
+  cats.forEach(c => FR.stufen.forEach(st => ((FR.daten[c] || {})[st.id] || []).forEach((line, i) => {
+    if (CPICK.lvl !== 'all' && CPICK.lvl !== st.id) return;
+    out.push({ line, cat: c, lvl: st.id, src: c + '.' + st.id + '.' + i });
+  })));
+  return out;
+}
+function cpRow(x) {
+  const q = catParse(x.line, x.cat, x.src), on = CPICK.sel.includes(x.src);
+  const ans = q.k === 'est' ? fmtN(q.v) + ' ' + (q.unit || '') : q.k === 'order' ? q.o.map(o => o.t).join(' → ') : q.o.filter(o => o.ok).map(o => o.t).join(' / ');
+  const st = FR.stufen.find(s => s.id === x.lvl) || {};
+  return `<li class="${on ? 'on' : ''}" data-act="cpTog" data-s="${x.src}"><span class="bx">${on ? '✓' : ''}</span><div><div class="qt">${esc(q.t)}</div><div class="an">✓ ${esc(ans)}</div><div class="mt">${esc(catLabel(x.cat))} · ${st.icon || ''} ${esc(st.name || '')} · ${qKind(q)}</div></div></li>`;
+}
+function cpList() {
+  const words = CPICK.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const all = cpLines().filter(x => !words.length || words.every(w => x.line.toLowerCase().includes(w)));
+  const shown = all.slice(0, 300);
+  return `<p class="mute small">${all.length} Fragen gefunden${all.length > shown.length ? ' – die ersten 300 werden gezeigt, grenze die Suche ein' : ''}.</p>
+    <div class="row" style="margin-bottom:6px"><button class="btn sm" data-act="cpAllShown">Alle angezeigten auswählen</button><button class="btn sm" data-act="cpNone">Auswahl leeren</button></div>
+    <ul class="cpl">${shown.map(cpRow).join('')}</ul>`;
+}
+function vCatPick() {
+  if (!CPICK.cats) CPICK.cats = CATSEL.cats.length ? CATSEL.cats.slice() : FR.kategorien.map(c => c.id);
+  return `${topbar('Fragen selbst aussuchen', 'cat')}
+  <div class="card"><div class="cats">${FR.kategorien.map(c => `<button class="cat ${CPICK.cats.includes(c.id) ? 'on' : ''}" data-act="cpCat" data-c="${c.id}"><span class="ci">${c.icon}</span><span>${esc(c.name)}</span></button>`).join('')}</div>
+    <div class="seg" style="margin-top:10px"><button class="${CPICK.lvl === 'all' ? 'on' : ''}" data-act="cpLvl" data-l="all">Alle Stufen</button>${FR.stufen.map(x => `<button class="${CPICK.lvl === x.id ? 'on' : ''}" data-act="cpLvl" data-l="${x.id}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>
+    <input id="cpSearch" style="margin-top:10px" placeholder="🔍 Suchen, z. B. Hauptstadt, Fußball, Mozart …" value="${esc(CPICK.q)}" autocomplete="off"></div>
+  <div class="card" id="cpList">${cpList()}</div>
+  <div class="cpbar row"><b class="grow"><span id="cpN">${CPICK.sel.length}</span> ausgewählt</b><button class="btn pri" data-act="cpMake" ${CPICK.sel.length ? '' : 'disabled'} id="cpMake">Quiz erstellen ▶</button></div>`;
+}
+function cpBuild() {
+  const qs = CPICK.sel.map(src => {
+    const [c, l, i] = src.split('.'), line = ((FR.daten[c] || {})[l] || [])[+i];
+    if (!line) return null;
+    const q = catParse(line, c, src); q.id = rid(); q.lim = l === 'k' || q.k !== 'mc' ? 30 : 20;
+    if (q.k === 'mc') q.o = shuffle(q.o);
+    return q;
+  }).filter(Boolean);
+  const kids = CPICK.sel.every(s => s.split('.')[1] === 'k');
+  const sc = CATSEL.sc === 'speed' || CATSEL.sc === 'simple' ? CATSEL.sc : (kids ? 'simple' : 'speed');
+  return { id: 'q' + rid(), title: 'Meine Auswahl (' + qs.length + ' Fragen)', sc, board: true, kids, qs, updated: Date.now() };
+}
+
+/* =========================================================
+   1×1 – Kopfrechnen
+   ========================================================= */
+const mathSet = () => Object.assign({ max: 10, n: 20, lim: 10, easy: true, kids: false, op: 1 }, lsGet('mygame-math', {}));
+function mathQuiz(s) {
+  const lo = s.easy ? 2 : 1, hi = Math.max(lo + 1, s.max), all = [];
+  for (let a = lo; a <= hi; a++) for (let b = lo; b <= hi; b++) { if (s.easy && (a === 10 || b === 10)) continue; all.push([a, b]); }
+  let pool = shuffle(all), qs = [];
+  while (qs.length < s.n) { if (!pool.length) pool = shuffle(all); const [a, b] = pool.pop(); qs.push([a, b]); }
+  qs = qs.map(([a, b]) => {
+    const div = s.op === 3 || (s.op === 2 && Math.random() < .5);
+    return div ? { id: rid(), k: 'num', t: (a * b) + ' : ' + a + ' = ?', lim: s.lim, v: b } : { id: rid(), k: 'num', t: a + ' × ' + b + ' = ?', lim: s.lim, v: a * b };
+  });
+  const name = s.op === 3 ? 'Geteilt' : s.op === 2 ? '1×1 + Geteilt' : '1×1';
+  return { id: 'q' + rid(), title: name + ' (1–' + s.max + ')', sc: s.kids ? 'simple' : 'speed', board: true, kids: !!s.kids, intro: 1500, qs, updated: Date.now() };
+}
+function vMath() {
+  const s = mathSet();
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${s[k] === v ? 'on' : ''}" data-act="mathSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  return `${topbar('✖️ 1×1 – Kopfrechnen')}<div class="card">
+    <p>Alle bekommen gleichzeitig dieselbe Aufgabe und tippen das Ergebnis auf dem Ziffernblock ein. Richtig und schnell = viele Punkte (500–1000), falsch = 0.</p>
+    <label class="lbl">Zahlenraum (beide Zahlen)</label>${seg('max', [[5, '1–5'], [10, '1–10'], [12, '1–12'], [15, '1–15'], [20, '1–20']])}
+    <label class="lbl">Rechenart</label>${seg('op', [[1, '× Mal'], [3, ': Geteilt'], [2, 'Gemischt']])}
+    <label class="lbl">Anzahl Aufgaben</label>${seg('n', [[10, '10'], [20, '20'], [30, '30'], [50, '50']])}
+    <label class="lbl">Zeit pro Aufgabe</label>${seg('lim', [[5, '5 s'], [10, '10 s'], [15, '15 s'], [20, '20 s'], [30, '30 s']])}
+    <label class="lbl">Leichte Aufgaben (mit 1 und 10)</label>${seg('easy', [[true, 'weglassen'], [false, 'mit dabei']])}
+    <label class="lbl">Für Kinder</label>${seg('kids', [[false, 'normal'], [true, '🧒 Kindermodus (vorlesen, nur richtig zählt)']])}
+  </div>
+  <div class="row end"><button class="btn pri big" data-act="mathGo">▶ Raum öffnen</button></div>`;
+}
+
+/* =========================================================
+   Zwischen-Animation vor jeder Frage (wechselnde Stile)
+   ========================================================= */
+const INTRO_MS = 3000;
+const qS = q => (q && q.start ? q.start + (q.intro || 0) : 0);
+let introT = null;
+function showIntro(qi, qn, q, until) {
+  const left = until - DB.now();
+  const old = document.getElementById('intro'); if (old) old.remove();
+  clearInterval(introT);
+  if (left < 700) return;
+  const style = qi % 4, el = document.createElement('div');
+  el.id = 'intro';
+  const cat = q && q.cat ? catLabel(q.cat) : '', ico = cat ? cat.split(' ')[0] : '❓';
+  const kind = q ? (q.k === 'est' ? 'Schätzfrage' : q.k === 'order' ? 'Reihenfolge' : q.k === 'word' ? 'Wortwolke' : '') : '';
+  const last = qi + 1 === qn;
+  const lbl = last ? '🏁 Letzte Frage!' : 'Frage ' + (qi + 1) + ' von ' + qn;
+  const sec = () => Math.max(1, Math.ceil((until - DB.now()) / 1000));
+  if (style === 0) el.innerHTML = `<div class="rays"></div><div class="ib"><div class="il">${esc(lbl)}</div><div class="num pop" id="inN">${sec()}</div><div class="il">${esc(kind || 'Mach dich bereit!')}</div></div>`;
+  else if (style === 1) el.innerHTML = `<div class="ib"><div class="ic">${esc(ico)}</div><div class="it sl">FRAGE ${qi + 1}</div><div class="il">${esc(cat || kind || 'Mach dich bereit!')}</div><div class="bar"><i style="animation-duration:${left}ms"></i></div></div>`;
+  else if (style === 2) el.innerHTML = `<div class="tiles">${COLORS.slice(0, 4).map((c, k) => `<i style="background:${c};animation-delay:${k * 120}ms"></i>`).join('')}</div><div class="ib" style="background:rgba(20,8,52,.72);border-radius:28px"><div class="il">${esc(lbl)}</div><div class="num pop" id="inN">${sec()}</div><div class="il">${esc(kind || cat || 'Achtung …')}</div></div>`;
+  else el.innerHTML = `<div class="rays" style="animation-duration:5s"></div><div class="ib"><div class="il">${esc(lbl)}</div><div class="ring" id="inR"><span id="inN">${sec()}</span></div><div class="il">${esc(cat || kind || 'Gleich geht’s los!')}</div></div>`;
+  document.body.appendChild(el);
+  const t0 = DB.now(), tot = left;
+  let lastS = sec();
+  introT = setInterval(() => {
+    const n = document.getElementById('inN'), r = document.getElementById('inR');
+    if (r) r.style.setProperty('--p', Math.min(100, (DB.now() - t0) / tot * 100) + '%');
+    const s2 = sec();
+    if (n && s2 !== lastS) { lastS = s2; n.textContent = s2; n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+    if (DB.now() >= until - 300 && !el.classList.contains('out')) { el.classList.add('out'); }
+    if (DB.now() >= until) { clearInterval(introT); el.remove(); render(); }
+  }, 100);
+  if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
+}
 
 /* =========================================================
    Vorlesen
@@ -886,8 +1147,9 @@ function ttsUnlock() { if (TTS.ok) try { speechSynthesis.speak(new SpeechSynthes
 function qSpeech(q) {
   let s = q.t + ' ';
   if (q.k === 'est') s += q.unit ? 'Schätze die Zahl in ' + q.unit + '.' : 'Schätze die Zahl.';
-  else s += (q.o || []).map((o, i) => LET[i] + ': ' + (typeof o === 'string' ? o : o.t) + '.').join(' ');
-  return s.replace(/„|“/g, '');
+  else if (q.k === 'word' || q.k === 'num') s += '';
+  else s += (q.k === 'order' ? 'Bringe in die richtige Reihenfolge. ' : '') + (q.o || []).map((o, i) => LET[i] + ': ' + (typeof o === 'string' ? o : o.t) + '.').join(' ');
+  return s.replace(/„|“/g, '').replace(/×/g, ' mal ').replace(/ : /g, ' geteilt durch ').replace(/ = \?/g, '');
 }
 
 /* =========================================================
@@ -920,7 +1182,7 @@ function vEdit() {
     ${qz.gen ? `<div class="row" style="margin-top:10px"><button class="btn" data-act="catRedo">🎲 Neu mischen (andere Fragen)</button><span class="hint">Aus dem Fragenkatalog erstellt – du kannst alles ändern.</span></div>` : ''}
   </div>
   ${qz.qs.map((q, i) => qCard(q, i, qz.qs.length)).join('')}
-  <div class="row"><button class="btn pri" data-act="qAdd" data-k="mc">+ Auswahlfrage / Umfrage</button><button class="btn" data-act="qAdd" data-k="est">+ Schätzfrage</button></div>
+  <div class="row"><button class="btn pri" data-act="qAdd" data-k="mc">+ Auswahlfrage / Umfrage</button><button class="btn" data-act="qAdd" data-k="est">+ Schätzfrage</button><button class="btn" data-act="qAdd" data-k="order">+ Reihenfolge</button><button class="btn" data-act="qAdd" data-k="word">+ Wortwolke</button><button class="btn" data-act="qAdd" data-k="num">+ Rechenaufgabe</button></div>
   <div id="probs">${probsHtml(probs)}</div>
   <div class="card row">
     <button class="btn pri" data-act="hostStart" data-id="${qz.id}">▶ Spiel starten</button>
@@ -934,7 +1196,16 @@ function probsHtml(probs) { return probs.length ? `<div class="card"><b>Noch zu 
 function qCard(q, i, n) {
   const tools = `<div class="row"><button class="btn sm" data-act="qUp" data-q="${i}" ${i ? '' : 'disabled'} aria-label="nach oben">↑</button><button class="btn sm" data-act="qDown" data-q="${i}" ${i < n - 1 ? '' : 'disabled'} aria-label="nach unten">↓</button><button class="btn sm" data-act="qCopy" data-q="${i}">Kopie</button><button class="btn sm bad" data-act="qRm" data-q="${i}" data-arm>Löschen</button></div>`;
   let body;
-  if (q.k === 'est') {
+  if (q.k === 'word') {
+    body = `<label class="lbl">Wie viele Wörter darf jeder schicken?</label><select data-q="${i}" data-qf="n" style="width:auto">${[1, 2, 3].map(n => `<option value="${n}" ${+q.n === n ? 'selected' : ''}>${n} ${n === 1 ? 'Wort' : 'Wörter'}</option>`).join('')}</select>
+      <p class="hint">Keine Punkte – alle Antworten erscheinen als Wortwolke, häufige Wörter werden größer.</p>`;
+  } else if (q.k === 'order') {
+    body = q.o.map((o, j) => `<div class="opt"><span class="let" style="background:var(--pri);color:var(--card)">${j + 1}</span><input type="text" maxlength="80" data-q="${i}" data-o="${j}" data-of="t" value="${esc(o.t)}" placeholder="${j + 1}. Eintrag">
+      <button class="btn sm" data-act="oRm" data-q="${i}" data-o="${j}" ${q.o.length > 3 ? '' : 'disabled'} aria-label="Eintrag entfernen">✕</button></div>`).join('')
+      + `<div class="row between">${q.o.length < 6 ? `<button class="btn sm" data-act="oAdd" data-q="${i}">+ Eintrag</button>` : '<span></span>'}<span class="hint">In der <b>richtigen</b> Reihenfolge eintragen – im Spiel werden sie gemischt.</span></div>`;
+  } else if (q.k === 'num') {
+    body = `<label class="lbl">Richtiges Ergebnis (genau)</label><input inputmode="decimal" data-q="${i}" data-qf="v" value="${esc(q.v)}" placeholder="z. B. 42" style="max-width:200px">`;
+  } else if (q.k === 'est') {
     body = `<div class="row"><div class="grow" style="flex:1 1 160px"><label class="lbl">Richtige Zahl</label><input inputmode="decimal" data-q="${i}" data-qf="v" value="${esc(q.v)}" placeholder="z. B. 2962"></div>
       <div style="flex:0 1 140px"><label class="lbl">Einheit (optional)</label><input data-q="${i}" data-qf="unit" maxlength="12" value="${esc(q.unit || '')}" placeholder="z. B. m"></div></div>`;
   } else {
@@ -971,11 +1242,14 @@ function importQuizText(txt) {
   if (!q || !Array.isArray(q.qs)) return toast('Die Datei ist kein gültiges Quiz.');
   const qz = {
     id: 'q' + rid(), title: String(q.title || 'Importiertes Quiz').slice(0, 80), sc: q.sc === 'simple' ? 'simple' : 'speed', board: q.board !== false, kids: !!q.kids, updated: Date.now(),
-    qs: q.qs.slice(0, 200).map(x => x.k === 'est'
+    qs: q.qs.slice(0, 200).map(x => x.k === 'word' ? { id: rid(), k: 'word', t: String(x.t || '').slice(0, 300), lim: LIMITS.includes(+x.lim) ? +x.lim : 30, n: Math.min(3, Math.max(1, +x.n || 1)) }
+      : x.k === 'order' ? { id: rid(), k: 'order', t: String(x.t || '').slice(0, 300), lim: LIMITS.includes(+x.lim) ? +x.lim : 30, o: (Array.isArray(x.o) ? x.o : []).slice(0, 6).map(o => ({ t: String((o && o.t) || o || '').slice(0, 80) })) }
+      : x.k === 'num' ? { id: rid(), k: 'num', t: String(x.t || '').slice(0, 300), lim: LIMITS.includes(+x.lim) ? +x.lim : 15, v: x.v }
+      : x.k === 'est'
       ? { id: rid(), k: 'est', t: String(x.t || '').slice(0, 300), lim: LIMITS.includes(+x.lim) ? +x.lim : 30, v: x.v, unit: String(x.unit || '').slice(0, 12) }
       : { id: rid(), k: 'mc', t: String(x.t || '').slice(0, 300), lim: LIMITS.includes(+x.lim) ? +x.lim : 20, o: (Array.isArray(x.o) ? x.o : []).slice(0, 6).map(o => ({ t: String(o.t || '').slice(0, 80), ok: !!o.ok })) })
   };
-  qz.qs.forEach(x => { if (x.k === 'mc') while (x.o.length < 2) x.o.push({ t: '', ok: false }); });
+  qz.qs.forEach(x => { if (x.k === 'mc') while (x.o.length < 2) x.o.push({ t: '', ok: false }); if (x.k === 'order') while (x.o.length < 3) x.o.push({ t: '' }); });
   QUIZZES.unshift(qz); saveQuizzes();
   toast('Quiz „' + qz.title + '“ importiert.');
   render();
@@ -1001,7 +1275,7 @@ async function hostCreate(qz) {
     }
     if (!code) throw new Error('Kein freier Code gefunden');
     const quiz = clone(qz);
-    quiz.qs.forEach(q => { if (q.k === 'est') q.v = parseNum(q.v); });
+    quiz.qs.forEach(q => { if (q.k === 'est' || q.k === 'num') q.v = parseNum(q.v); });
     await DB.set('rooms/' + code, { owner: DB.uid, type: 'quiz', title: quiz.title || 'Quiz', created: DB.TS, updated: DB.TS, pub: { phase: 'lobby', qn: quiz.qs.length, title: quiz.title || 'Quiz', theme: myTheme() } });
     stopHost();
     H = { code, quiz, i: -1, phase: 'lobby', res: {}, names: {}, players: {}, answers: {}, start: 0, created: Date.now() };
@@ -1057,19 +1331,29 @@ function checkAllAnswered() {
 function updHostLive() {
   if (VIEW !== 'host' || !H) return;
   const a = document.getElementById('hAns'); if (a) a.textContent = Object.keys(H.answers || {}).length;
+  const cl = document.getElementById('hCloud'); if (cl && H.quiz) cl.innerHTML = cloudHtml(scoreQuestion(H.quiz.qs[H.i], H.answers, 0, 'simple').res.words);
   ['hPl', 'hPl2', 'hPl3'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = Object.keys(H.players).length; });
 }
 async function hostQuestion(i) {
   revealing = false;
   const q = H.quiz.qs[i];
   H.i = i; H.phase = 'q'; H.answers = {}; H.lastN = 0; H.start = 0;
-  const pq = { t: q.t, k: q.k, lim: +q.lim || 0, start: DB.TS };
+  const intro = H.quiz.intro != null ? +H.quiz.intro : INTRO_MS;
+  const pq = { t: q.t, k: q.k, lim: +q.lim || 0, start: DB.TS, intro };
   if (q.cat) pq.cat = q.cat;
-  if (q.k === 'mc') { pq.o = q.o.map(o => o.t); pq.multi = q.o.filter(o => o.ok).length > 1; } else pq.unit = q.unit || '';
+  if (q.k === 'mc') { pq.o = q.o.map(o => o.t); pq.multi = q.o.filter(o => o.ok).length > 1; }
+  else if (q.k === 'order') {
+    let pm; do { pm = shuffle(q.o.map((_, k) => k)); } while (pm.every((v, k) => v === k));
+    H.perm = H.perm || {}; H.perm[i] = pm;
+    pq.o = pm.map(k => q.o[k].t);
+  } else if (q.k === 'word') pq.n = Math.min(3, Math.max(1, +q.n || 1));
+  else pq.unit = q.unit || '';
   try {
     if (i === 0 && !Object.keys(H.res).length) await DB.remove('answers/' + H.code);
     await DB.update('rooms/' + H.code, { pub: { phase: 'q', qi: i, qk: String(i), qn: H.quiz.qs.length, title: H.quiz.title, sc: H.quiz.sc, kids: !!H.quiz.kids, theme: myTheme(), q: pq, live: { n: 0 } }, updated: DB.TS });
-    H.start = await DB.get('rooms/' + H.code + '/pub/q/start') || DB.now();
+    H.start = (await DB.get('rooms/' + H.code + '/pub/q/start') || DB.now()) + intro;
+    saveHost();
+    showIntro(i, H.quiz.qs.length, { cat: q.cat, k: q.k }, H.start);
   } catch (e) { toast(errMsg(e)); }
   saveHost();
   subAnswers();
@@ -1089,8 +1373,9 @@ async function hostReveal() {
   const q = H.quiz.qs[H.i];
   // letzte Antworten sicher holen
   try { const v = await DB.get('answers/' + H.code + '/' + H.i); if (v) H.answers = v; } catch (e) {}
-  const { r, res } = scoreQuestion(q, H.answers, H.start || DB.now(), H.quiz.sc);
+  const { r, res } = scoreQuestion(q, H.answers, H.start || DB.now(), H.quiz.sc, H.perm && H.perm[H.i]);
   H.res[H.i] = r;
+  H.rres = H.rres || {}; H.rres[H.i] = res;
   H.phase = 'reveal';
   saveHost();
   const board = buildBoard(H.i);
@@ -1110,7 +1395,7 @@ async function hostNext() {
   render();
 }
 async function hostRestart() {
-  H.res = {}; H.i = -1; H.phase = 'lobby'; H.answers = {};
+  H.res = {}; H.rres = {}; H.perm = {}; H.i = -1; H.phase = 'lobby'; H.answers = {};
   saveHost();
   try {
     await DB.remove('answers/' + H.code);
@@ -1121,7 +1406,7 @@ async function hostRestart() {
 async function hostCloseRoom(code) {
   try {
     await DB.init();
-    try { await DB.update('', { ['draw/' + code]: null, ['secret/' + code]: null, ['guess/' + code]: null, ['shot/' + code]: null, ['fleet/' + code]: null }); } catch (e) { console.warn(e); }
+    try { await DB.update('', { ['draw/' + code]: null, ['secret/' + code]: null, ['guess/' + code]: null, ['shot/' + code]: null, ['fleet/' + code]: null, ['move/' + code]: null }); } catch (e) { console.warn(e); }
     await DB.update('', { ['answers/' + code]: null, ['players/' + code]: null, ['rooms/' + code]: null });
   } catch (e) { console.warn(e); }
   stopHost(); H = null; lsSet(K_HOST, null);
@@ -1174,7 +1459,10 @@ function vHost() {
   if (H.phase === 'q') {
     const end = H.start && q.lim ? H.start + q.lim * 1000 : 0;
     return top + `<div class="card">${qhead}
-      ${q.k === 'mc' ? `<div class="ans">${q.o.map((o, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(o.t)}</span></div>`).join('')}</div>`
+      ${q.k === 'num' ? `<p class="mute" style="font-size:1.2rem">Alle tippen das Ergebnis ein.</p>`
+        : q.k === 'word' ? `<p class="mute" style="font-size:1.1rem">Alle schicken ${+q.n > 1 ? 'bis zu ' + q.n + ' Wörter' : 'ein Wort'} – die Wolke wächst live:</p><div id="hCloud">${cloudHtml(scoreQuestion(q, H.answers, 0, 'simple').res.words)}</div>`
+        : q.k === 'order' ? `<p class="mute">Alle bringen diese Antworten in die richtige Reihenfolge:</p><div class="ans">${((H.perm && H.perm[H.i]) || q.o.map((_, k) => k)).map((k, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(q.o[k].t)}</span></div>`).join('')}</div>`
+        : q.k === 'mc' ? `<div class="ans">${q.o.map((o, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(o.t)}</span></div>`).join('')}</div>`
         : `<p class="mute" style="font-size:1.2rem">Alle geben eine Zahl${q.unit ? ' (' + esc(q.unit) + ')' : ''} ein.</p>`}
       ${end ? `<div class="pbar"><i id="hBar"></i></div>` : ''}
       <div class="row between" style="margin-top:12px">
@@ -1191,13 +1479,16 @@ function vHost() {
       const near = Object.keys(r).filter(u => r[u].ok === 1);
       const sorted = Object.keys(r).sort((a, b) => r[a].d - r[b].d).slice(0, 5);
       extra = sorted.length ? `<h3>Am nächsten dran</h3><table class="res"><tr><th>Name</th><th class="n">Schätzung</th><th class="n">Abstand</th><th class="n">Punkte</th></tr>${sorted.map(u => `<tr><td>${near.includes(u) ? '🎯 ' : ''}${esc(H.names[u] || '?')}</td><td class="n">${fmtN(r[u].a)}</td><td class="n">${fmtN(r[u].d)}</td><td class="n">${r[u].p}</td></tr>`).join('')}</table>` : '';
-    } else if (!(q.o.every(o => !o.ok))) {
+    } else if (q.k === 'word') {
+      extra = '';
+    } else if (q.k === 'order' || q.k === 'num' || !(q.o.every(o => !o.ok))) {
       const fast = Object.keys(r).filter(u => r[u].ok === 1).sort((a, b) => r[a].ms - r[b].ms).slice(0, 3);
       extra = fast.length ? `<p class="mute">⚡ Am schnellsten richtig: ${fast.map(u => `<b>${esc(H.names[u] || '?')}</b> (${fmtS(r[u].ms)})`).join(', ')}</p>` : '<p class="mute">Niemand hatte die richtige Antwort.</p>';
     }
-    const res = scoreQuestion(q, {}, 0, H.quiz.sc).res;
+    let res = scoreQuestion(q, {}, 0, H.quiz.sc).res;
     // Zählung aus den gespeicherten Ergebnissen
-    if (q.k === 'mc') { res.cnt = q.o.map(() => 0); Object.values(r).forEach(x => (x.a || []).forEach(i => res.cnt[i]++)); }
+    if (q.k === 'word' || q.k === 'order' || q.k === 'num') res = (H.rres && H.rres[H.i]) || res;
+    else if (q.k === 'mc') { res.cnt = q.o.map(() => 0); Object.values(r).forEach(x => (x.a || []).forEach(i => res.cnt[i]++)); }
     else { const vals = Object.values(r).map(x => x.a); res.n = vals.length; if (vals.length) res.avg = Math.round(vals.reduce((s, x) => s + x, 0) / vals.length * 100) / 100; }
     const stand = `<div class="card"><h2 class="center" style="margin-top:0">Zwischenstand nach Frage ${H.i + 1} von ${nq}</h2>${boardList(buildBoard(H.i), 10)}</div>`;
     res.n = Object.keys(r).length;
@@ -1210,7 +1501,7 @@ function vHost() {
   if (H.phase === 'end') {
     const list = totals(H);
     const avg = t => t.c ? fmtS(t.tms / t.c) : '–';
-    const nScored = qz.qs.filter(x => x.k === 'est' || x.o.some(o => o.ok)).length;
+    const nScored = qz.qs.filter(x => x.k === 'est' || x.k === 'num' || x.k === 'order' || (x.k === 'mc' && x.o.some(o => o.ok))).length;
     return top + `<div class="card center"><h1>🏁 Endergebnis – ${esc(qz.title)}</h1>${podium(buildBoard(null))}</div>
       <div class="card"><table class="res"><tr><th>Platz</th><th>Name</th><th class="n">Punkte</th><th class="n">Richtig</th><th class="n">Ø Zeit richtig</th></tr>
       ${list.map(t => `<tr><td>${t.r}.</td><td>${esc(t.n)}</td><td class="n"><b>${t.p}</b></td><td class="n">${t.c} / ${nScored}</td><td class="n">${avg(t)}</td></tr>`).join('')}</table></div>
@@ -1231,7 +1522,7 @@ function resultCsv() {
     ...qs.map((q, i) => H.res[i] && H.res[i][t.u] ? H.res[i][t.u].p : ''),
     ...qs.map((q, i) => H.res[i] && H.res[i][t.u] ? (H.res[i][t.u].ms / 1000).toFixed(1).replace('.', ',') : '')]));
   rows.push([]); rows.push(['Fragen']);
-  qs.forEach((q, i) => rows.push(['F' + (i + 1), q.t, q.k === 'est' ? 'Richtig: ' + q.v + ' ' + (q.unit || '') : q.o.filter(o => o.ok).map(o => o.t).join(' / ') || 'Umfrage']));
+  qs.forEach((q, i) => rows.push(['F' + (i + 1), q.t, q.k === 'word' ? 'Wortwolke' : q.k === 'num' ? 'Richtig: ' + q.v : q.k === 'order' ? 'Richtig: ' + q.o.map(o => o.t).join(' → ') : q.k === 'est' ? 'Richtig: ' + q.v + ' ' + (q.unit || '') : q.o.filter(o => o.ok).map(o => o.t).join(' / ') || 'Umfrage']));
   return '\ufeff' + rows.map(r => r.map(c).join(';')).join('\r\n');
 }
 
@@ -1252,12 +1543,15 @@ function runBots() {
       if (!H || H.phase !== 'q' || H.i !== i) return;
       let a;
       if (q.k === 'est') { const v = parseNum(q.v); a = Math.round(v * (0.6 + Math.random() * 0.8)); }
+      else if (q.k === 'num') { const v = parseNum(q.v); a = Math.random() < .75 ? v : v + (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3)); }
+      else if (q.k === 'word') { const w = ['Pizza', 'Sonne', 'Urlaub', 'Familie', 'Spaß', 'Freunde', 'Schnee']; a = shuffle(w).slice(0, 1 + Math.floor(Math.random() * Math.min(3, +q.n || 1))); if (Math.random() < .5) a[0] = 'Pizza'; }
+      else if (q.k === 'order') { const pm = H.perm[i], n = q.o.length; a = q.o.map((_, k) => pm.indexOf(k)); if (Math.random() < .4) a = shuffle(a); void n; }
       else {
         const ok = q.o.map((o, k) => o.ok ? k : -1).filter(k => k >= 0);
         if (ok.length && Math.random() < 0.6) a = ok; else a = [Math.floor(Math.random() * q.o.length)];
       }
       DB.set('answers/' + H.code + '/' + i + '/' + u, { a, t: Date.now() });
-    }, 800 + Math.random() * Math.min(lim * 0.6, 8000)));
+    }, (H.quiz.intro != null ? +H.quiz.intro : INTRO_MS) + 800 + Math.random() * Math.min(lim * 0.6, 8000)));
   });
 }
 
@@ -1275,7 +1569,7 @@ function vHelp() {
   const t = (s, b) => `<details class="help"><summary>${s}</summary><div style="margin-top:8px">${b}</div></details>`;
   return `${topbar('Anleitung')}<div class="card">
   ${t('Mitspielen', '<p>Öffne den Link, den du bekommen hast, oder gib auf der Startseite den 6-stelligen Code ein. Dann deinen Namen eintippen – fertig. Die Fragen erscheinen automatisch auf deinem Handy.</p>')}
-  ${t('Ein Quiz erstellen', '<p>Startseite → <b>Quiz</b> → <b>+ Neues Quiz</b>. Fragen hinzufügen, Antworten eintragen und die richtige(n) mit <b>richtig</b> markieren.</p><ul><li><b>Eine</b> richtige Antwort: normale Quizfrage</li><li><b>Mehrere</b> richtig: Spieler müssen alle richtigen auswählen</li><li><b>Keine</b> richtig: Umfrage ohne Punkte</li><li><b>Schätzfrage</b>: Spieler geben eine Zahl ein, wer am nächsten dran ist, gewinnt</li></ul><p>Alles wird automatisch auf diesem Gerät gespeichert.</p>')}
+  ${t('Ein Quiz erstellen', '<p>Startseite → <b>Quiz</b> → <b>+ Neues Quiz</b>. Fragen hinzufügen, Antworten eintragen und die richtige(n) mit <b>richtig</b> markieren.</p><ul><li><b>Eine</b> richtige Antwort: normale Quizfrage</li><li><b>Mehrere</b> richtig: Spieler müssen alle richtigen auswählen</li><li><b>Keine</b> richtig: Umfrage ohne Punkte</li><li><b>Schätzfrage</b>: Spieler geben eine Zahl ein, wer am nächsten dran ist, gewinnt</li><li><b>Reihenfolge</b>: Einträge in der richtigen Reihenfolge eingeben, im Spiel werden sie gemischt; Punkte gibt es nur, wenn alles stimmt</li><li><b>Wortwolke</b>: Jeder schickt 1–3 Wörter, häufige Wörter erscheinen größer (keine Punkte)</li></ul><p>Alles wird automatisch auf diesem Gerät gespeichert.</p>')}
   ${t('Spiel leiten', '<p><b>▶ Starten</b> erzeugt einen Code, einen Link und einen QR-Code. Teile den Link (z. B. per WhatsApp) oder zeige den QR-Code auf einem großen Bildschirm. Wenn alle drin sind: <b>Spiel starten</b>.</p><p>Jede Frage endet, wenn die Zeit abgelaufen ist, alle geantwortet haben oder du <b>Auflösen</b> tippst. Danach Zwischenstand und nächste Frage. Am Ende gibt es ein Siegertreppchen und das Ergebnis als Excel-Datei.</p><p>Lass dein Gerät während des Spiels offen. Wenn du die Seite versehentlich schließt: Startseite → <b>Fortsetzen</b>.</p>')}
   ${t('Punkte', '<p><b>Richtig + schnell:</b> richtige Antwort = 1000 − 500 × (Antwortzeit ÷ Zeitlimit), also 1000 Punkte bei sofortiger Antwort und 500 Punkte in der letzten Sekunde. Ohne Zeitlimit wird mit 30 Sekunden gerechnet. Falsch oder keine Antwort = 0. Bei „mehrere richtig“ zählt es nur, wenn alle richtigen und keine falsche gewählt wurden. Gemessen wird mit der Serveruhr, also für alle gleich fair.</p><p><b>Nur richtig:</b> 1 Punkt pro richtiger Antwort; bei Gleichstand gewinnt, wer insgesamt schneller war.</p><p><b>Schätzfragen:</b> 1000 × (1 − Abstand ÷ richtige Zahl), mindestens 0 – wer 10 % daneben liegt, bekommt 900 Punkte. Bei „Nur richtig“ gibt es 1 Punkt für den/die Nächsten dran.</p><p><b>Umfragen</b> geben keine Punkte. Nach jeder Frage gibt es einen Zwischenstand.</p>')}
   ${t('Fragenkatalog', '<p>Du musst nicht alle Fragen selbst schreiben: In der Quiz-Liste auf <b>🎲 Quiz aus dem Fragenkatalog</b> tippen, Themen und Schwierigkeit (Kinder, Leicht, Mittel, Schwer oder Gemischt) wählen, Anzahl festlegen – fertig. Die Antworten werden jedes Mal neu gemischt, schon gespielte Fragen kommen erst später wieder.</p>')}
@@ -1283,6 +1577,8 @@ function vHelp() {
   ${t('Quiz sichern oder weitergeben', '<p>Im Quiz unten <b>Exportieren</b> speichert eine Datei. Mit <b>Importieren</b> (in der Quiz-Liste) lädst du sie auf einem anderen Gerät.</p>')}
   ${t('🎨 Montagsmaler', '<p>Startseite → <b>Montagsmaler</b>: Schwierigkeit der Begriffe, Zeit und Anzahl der Runden wählen, dann <b>Raum öffnen</b>. Im Raum wählst du <b>Jeder gegen jeden</b> oder <b>2 Teams</b> (zufällig eingeteilt, mit ⇄ kannst du Spieler tauschen).</p><p>Wer dran ist, bekommt 3 Wörter zur Auswahl und zeichnet auf dem Handy. Alle anderen sehen das Bild live und tippen ihre Tipps ein – kleine Tippfehler sind erlaubt. Nach der halben Zeit wird ein Buchstabe verraten.</p><p><b>Punkte (jeder gegen jeden):</b> Rater 1000 − 500 × (Zeit ÷ Zeitlimit), Zeichner bis zu 800 Punkte, je nachdem wie viele es erraten. <b>Teams:</b> Die Teams zeichnen abwechselnd, nur das eigene Team rät. Wer zuerst richtig rät, holt die Punkte fürs Team, dann ist die Runde vorbei.</p>')}
   ${t('🚢 Schiffe versenken', '<p><b>Alle gegen die Flotte:</b> Die App versteckt eine Flotte. Jede Runde schießen alle gleichzeitig auf ein Feld. Treffer = 100 Punkte, wer ein Schiff versenkt, bekommt 200 extra. Das Spiel endet, wenn alle Schiffe versenkt sind.</p><p><b>Duell</b> (nur mit genau 2 Spielern): Jeder setzt seine Schiffe auf dem eigenen Handy (oder 🎲 zufällig), dann wird abwechselnd geschossen. Bei einem Treffer darf man nochmal. Schiffe dürfen sich nicht berühren. Wer nicht rechtzeitig schießt, für den schießt die App zufällig.</p>')}
+  ${t('✖️ 1×1', '<p>Startseite → <b>1×1</b>: Zahlenraum (Standard 1–10), Rechenart (Mal, Geteilt oder gemischt), Anzahl der Aufgaben und Zeit wählen, dann <b>Raum öffnen</b>. Alle rechnen gleichzeitig und tippen das Ergebnis auf dem großen Ziffernblock (am PC auch mit der Tastatur). Punkte wie beim Quiz: richtig = 500–1000 je nach Tempo, im Kindermodus 1 Punkt pro richtiger Aufgabe.</p>')}
+  ${t('🎡 Dreh &amp; Rate', '<p>Ein Begriff ist verdeckt. Wer dran ist, <b>dreht das Rad</b> und nennt einen Mitlaut: jeder Treffer bringt den Feldwert (3 × „N“ bei 500 = 1500 Rundenpunkte) und man ist nochmal dran. Ist der Buchstabe nicht dabei, ist der Nächste dran. <b>Vokale</b> kosten 300 Rundenpunkte (wenn alle Mitlaute aufgedeckt sind, gratis).</p><p>Wer <b>richtig löst</b>, bekommt seine Rundenpunkte plus 500 Bonus aufs Konto – die anderen gehen in dieser Runde leer aus. <b>PLEITE</b> nimmt die Rundenpunkte, <b>AUSSETZEN</b> gibt den Zug weiter. Wer die Zeit verstreichen lässt, ist auch nicht mehr dran.</p>')}
   ${t('🎮 Als Spielleiter selbst mitspielen', '<p>Im Raum oben auf <b>🎮 Selbst mitspielen</b> tippen und deinen Namen eingeben. Du bekommst dein eigenes Spielfeld wie alle anderen; oben bleibt eine Leiste mit den wichtigsten Spielleiter-Knöpfen (Starten, Auflösen, Weiter …). Mit <b>🛠 Leitung</b> wechselst du zur vollen Spielleiter-Ansicht und mit <b>🎮 Mein Spielfeld</b> zurück.</p><p>Damit es fair bleibt: Beim Fragenkatalog <b>Erstellen &amp; sofort starten – ohne Vorschau</b> wählen, dann siehst du die Lösungen vorher nicht. Beim Montagsmaler und bei Schiffe versenken zeigt die Spielleiter-Ansicht weder das Wort noch die Schiffe.</p>')}
   ${t('Grenzen', '<p>Bis zu ca. 90 Spieler gleichzeitig. Ein Spiel bleibt erhalten, bis der Spielleiter „Raum schließen“ tippt.</p>')}
   </div>`;
@@ -1298,6 +1594,20 @@ const ACT = {
   catAll: () => { CATSEL.cats = FR.kategorien.map(c => c.id); saveCatSel(); render(); },
   catNone: () => { CATSEL.cats = []; saveCatSel(); render(); },
   catLvl: el => { CATSEL.lvl = el.dataset.l; saveCatSel(); render(); },
+  cpTog: el => {
+    const s = el.dataset.s; CPICK.sel = CPICK.sel.includes(s) ? CPICK.sel.filter(x => x !== s) : [...CPICK.sel, s];
+    const on = CPICK.sel.includes(s); el.classList.toggle('on', on); el.querySelector('.bx').textContent = on ? '✓' : '';
+    document.getElementById('cpN').textContent = CPICK.sel.length; document.getElementById('cpMake').disabled = !CPICK.sel.length;
+  },
+  cpCat: el => { const c = el.dataset.c; CPICK.cats = CPICK.cats.includes(c) ? CPICK.cats.filter(x => x !== c) : [...CPICK.cats, c]; render(); },
+  cpLvl: el => { CPICK.lvl = el.dataset.l; render(); },
+  cpAllShown: () => { document.querySelectorAll('#cpList [data-s]').forEach(e => { if (!CPICK.sel.includes(e.dataset.s)) CPICK.sel.push(e.dataset.s); }); const y = scrollY; render(); scrollTo(0, y); },
+  cpNone: () => { CPICK.sel = []; const y = scrollY; render(); scrollTo(0, y); },
+  cpMake: () => {
+    const q = cpBuild(); if (!q.qs.length) return toast('Bitte Fragen auswählen.');
+    if (q.qs.length > 200) q.qs = q.qs.slice(0, 200);
+    QUIZZES.unshift(q); saveQuizzes(); EDIT = q; CPICK.sel = []; go('edit'); toast('Quiz mit ' + q.qs.length + ' Fragen erstellt.');
+  },
   catStart: () => { const q = catBuild(CATSEL); if (!q) return toast('Keine passenden Fragen.'); q.id = 'q' + rid(); q.updated = Date.now(); QUIZZES.unshift(q); saveQuizzes(); ACT.hostStart({ dataset: { id: q.id } }); },
   catMake: () => { const q = catBuild(CATSEL); if (!q) return toast('Keine passenden Fragen.'); q.id = 'q' + rid(); q.updated = Date.now(); QUIZZES.unshift(q); saveQuizzes(); EDIT = q; go('edit'); toast('Quiz mit ' + q.qs.length + ' Fragen erstellt.'); },
   catRedo: () => { const q = catBuild(EDIT.gen); if (!q) return; Object.assign(EDIT, { qs: q.qs }); editChanged(true); toast('Neue Fragen gemischt.'); },
@@ -1323,6 +1633,32 @@ const ACT = {
     else sendAnswer([i]);
   },
   sendMulti: () => { if (P.sel.length) sendAnswer([...P.sel].sort()); },
+  nKey: el => {
+    const k = el.dataset.k, pub = P && P.pub; if (!pub || pub.phase !== 'q') return;
+    if (k === 'ok') { if (!P.num) return toast('Bitte eine Zahl eintippen.'); return sendAnswer(+P.num); }
+    P.num = k === 'del' ? (P.num || '').slice(0, -1) : ((P.num || '') + k).replace(/^0+(?=\d)/, '').slice(0, 6);
+    const d = document.getElementById('ndisp'); if (d) d.innerHTML = esc(P.num) || '&nbsp;';
+  },
+  mathSet: el => { const s = mathSet(); s[el.dataset.k] = el.dataset.v === 'true' ? true : el.dataset.v === 'false' ? false : +el.dataset.v; lsSet('mygame-math', s); render(); },
+  mathGo: () => {
+    const qz = mathQuiz(mathSet());
+    if (lsGet(K_HOST, null)) { if (!confirm('Es läuft noch ein anderes Spiel. Das alte Spiel schließen und ein neues starten?')) return; const old = lsGet(K_HOST, null); hostCloseRoom(old.code).then(() => hostCreate(qz)); return; }
+    hostCreate(qz);
+  },
+  pickO: el => { const i = +el.dataset.i; if (!P || !P.pub || P.pub.phase !== 'q') return; P.sel = P.sel.includes(i) ? P.sel.filter(x => x !== i) : [...P.sel, i]; render(); },
+  resetO: () => { P.sel = []; render(); },
+  sendOrder: () => { const n = ((P.pub && P.pub.q && P.pub.q.o) || []).length; if (n && P.sel.length === n) sendAnswer([...P.sel]); },
+  sendWords: () => {
+    const w = [...document.querySelectorAll('.wIn')].map(e => wNorm(e.value)).filter(Boolean);
+    if (!w.length) return toast('Bitte ein Wort eingeben.');
+    sendAnswer(w);
+  },
+  qNewKind: el => {
+    const k = el.dataset.k;
+    EDIT = { id: 'q' + rid(), title: k === 'word' ? 'Wortwolke' : 'Reihenfolge', sc: 'speed', board: true, updated: Date.now(), qs: [newQuestion(k)] };
+    QUIZZES.unshift(EDIT); saveQuizzes(); go('edit');
+    const t = document.querySelector('.qcard textarea'); if (t) t.focus();
+  },
   sendEst: () => {
     const v = parseNum(document.getElementById('estIn').value);
     if (!isFinite(v)) return toast('Bitte eine Zahl eingeben.');
@@ -1392,16 +1728,23 @@ document.addEventListener('click', e => {
   const f = ACT[el.dataset.act]; if (f) { e.preventDefault(); f(el, e); }
 });
 document.addEventListener('keydown', e => {
+  if (VIEW === 'play' && P && P.pub && P.pub.phase === 'q' && P.pub.q && P.pub.q.k === 'num' && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) {
+    const k = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' ? 'del' : e.key === 'Enter' ? 'ok' : null;
+    if (k && P.my[P.pub.qi] === undefined) { e.preventDefault(); ACT.nKey({ dataset: { k } }); return; }
+  }
   if (e.key !== 'Enter') return;
   const id = e.target && e.target.id;
   if (id === 'hcode') ACT.homeJoin();
   else if (id === 'jcode') document.getElementById('jname').focus();
   else if (id === 'jname') ACT.join();
   else if (id === 'estIn') ACT.sendEst();
+  else if (id === 'gWSol') ACT.gWSolve();
+  else if (/^wIn\d$/.test(id)) { const nx = document.getElementById('wIn' + (+id.slice(3) + 1)); if (nx && !nx.value) nx.focus(); else ACT.sendWords(); }
   else if (id === 'gGuess') ACT.gGuess();
 });
 document.addEventListener('input', e => {
   const el = e.target;
+  if (el.id === 'cpSearch') { CPICK.q = el.value; const l = document.getElementById('cpList'); if (l) l.innerHTML = cpList(); return; }
   if (el.id === 'hcode' || el.id === 'jcode') { const d = el.value.replace(/\D/g, '').slice(0, 6); const f = fmtCode(d); if (el.value !== f && d.length === 6) el.value = f; }
   if (VIEW !== 'edit' || !EDIT) return;
   if (el.dataset.f) {
@@ -1410,7 +1753,7 @@ document.addEventListener('input', e => {
     editChanged(false);
   } else if (el.dataset.qf) {
     const q = EDIT.qs[+el.dataset.q]; const k = el.dataset.qf;
-    q[k] = k === 'lim' ? +el.value : el.value;
+    q[k] = k === 'lim' || k === 'n' ? +el.value : el.value;
     editChanged(false);
   } else if (el.dataset.of) {
     const q = EDIT.qs[+el.dataset.q], o = q.o[+el.dataset.o];
@@ -1442,7 +1785,8 @@ function tick() {
   if (H && H.game) gTick();
   if (VIEW === 'play' && P && P.pub && P.pub.phase === 'q' && P.my[P.pub.qi] === undefined) {
     const q = P.pub.q;
-    if (q && q.lim && q.start && DB.now() > q.start + q.lim * 1000 && !P.expShown) { P.expShown = P.pub.qi + 1; render(); }
+    if (q && q.start && q.intro && P.introR !== P.pub.qi && DB.now() >= qS(q)) { P.introR = P.pub.qi; render(); }
+    if (q && q.lim && q.start && DB.now() > qS(q) + q.lim * 1000 && !P.expShown) { P.expShown = P.pub.qi + 1; render(); }
     if (P.expShown && P.expShown !== P.pub.qi + 1) P.expShown = 0;
   }
 }

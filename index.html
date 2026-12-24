@@ -102,6 +102,10 @@ footer{text-align:center;color:var(--mute);font-size:.8rem;margin:26px 0 10px}
 .pchip.off{opacity:.5}
 .pchip button{border:none;background:rgba(0,0,0,.08);border-radius:999px;width:26px;height:26px;cursor:pointer;color:inherit}
 .pchip.nobtn{padding-right:12px}
+.lvi{font-size:.95em;margin-left:2px}
+.lvseg button{flex:1 1 40%}
+.lvq{border:2px solid var(--soft);border-radius:14px;padding:10px 12px;margin:10px 0}
+.lvh{font-weight:800;color:var(--pri);margin-bottom:4px}
 .qtitle{font-size:clamp(1.3rem,3.6vw,2.4rem);font-weight:800;line-height:1.25;margin:.3em 0 .5em;overflow-wrap:anywhere}
 .cd{display:inline-flex;align-items:center;justify-content:center;min-width:64px;height:64px;border-radius:999px;background:var(--pri);color:#fff;font-size:1.7rem;font-weight:900;font-variant-numeric:tabular-nums;padding:0 10px}
 .cd.low{background:var(--bad)}
@@ -311,7 +315,7 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <script src="lib/rad.js"></script>
 <script>
 'use strict';
-var VERSION = '1.2.0', VERSION_DATE = '24.12.2026';
+var VERSION = '1.3.0', VERSION_DATE = '24.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -593,6 +597,15 @@ function scoreQuestion(q, answers, start, sc, perm) {
   }
   return { r, res };
 }
+// Stufen-Frage: jede Gruppe mit ihrer eigenen Frage werten
+function scoreAll(q, answers, start, sc, perm) {
+  if (!q.lv) return scoreQuestion(q, answers, start, sc, perm);
+  const g = {}; Object.keys(q.lv).forEach(L => g[L] = {});
+  Object.keys(answers || {}).forEach(u => { g[lvKey(q.lv, lvOf(u))][u] = answers[u]; });
+  const r = {}, lv = {};
+  Object.keys(g).forEach(L => { const x = scoreQuestion(qFor(q, L), g[L], start, sc); Object.assign(r, x.r); lv[L] = x.res; });
+  return { r, res: { n: Object.keys(r).length, lv } };
+}
 // Gesamtstand aus allen Einzelergebnissen
 function totals(H) {
   const T = {};
@@ -712,6 +725,9 @@ function vJoin() {
     <input id="jcode" class="codeinput" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="123 456" value="${esc(fmtCode(code))}">
     <label class="lbl" for="jname">Dein Name</label>
     <input id="jname" maxlength="24" autocomplete="nickname" placeholder="z. B. Lena" value="${esc(name)}" ${code ? 'data-autofocus' : ''}>
+    <label class="lbl">Deine Stufe</label>
+    ${lvSeg('jLv', lsGet('mygame-lv', 'm'))}
+    <p class="hint">Alle sehen deine Stufe. Spielt der Spielleiter ein Quiz mit „Jeder seine Stufe“, bekommst du Fragen in deiner Stufe – so können Kinder und Erwachsene gemeinsam spielen.</p>
     <div id="jerr" class="err" hidden></div>
     <button class="btn pri big full" style="margin-top:14px" data-act="join">Los geht's!</button>
   </div>`;
@@ -730,7 +746,9 @@ async function doJoin(code, name) {
     const pl = (await DB.get('players/' + code)) || {};
     const clash = Object.keys(pl).some(u => u !== DB.uid && pl[u] && String(pl[u].n).toLowerCase() === name.toLowerCase());
     if (clash) { if (btn) btn.disabled = false; return err('Der Name ist schon vergeben – bitte einen anderen wählen.'); }
-    await DB.set('players/' + code + '/' + DB.uid, { n: name, j: DB.TS, on: true });
+    const me = { n: name, j: DB.TS, on: true, lv: lsGet('mygame-lv', 'm') };
+    try { await DB.set('players/' + code + '/' + DB.uid, me); }
+    catch (e) { if (!/permission/i.test(String((e && (e.code || e.message)) || e))) throw e; delete me.lv; await DB.set('players/' + code + '/' + DB.uid, me); }
     lsSet(K_NAME, name);
     lsSet(K_PLAYER, { code, name });
     startPlayer(code, name);
@@ -750,7 +768,7 @@ function startPlayer(code, name) {
   P.off.push(DB.on('players/' + code, v => {
     if (P !== p) return;
     v = v || {};
-    p.nPlayers = Object.keys(v).length;
+    p.nPlayers = Object.keys(v).length; p.pl = v;
     const was = p.me; p.me = v[DB.uid] || null;
     if (was === undefined && !p.me) { stopPlayer(); lsSet(K_PLAYER, null); go('join', { code }); return; }
     const el = document.getElementById('pcount'); if (el) el.textContent = p.nPlayers;
@@ -759,6 +777,7 @@ function startPlayer(code, name) {
       // kurz warten: beim Raum-Schließen kommt die Meldung „Raum weg“ gleich hinterher
       setTimeout(() => DB.get('rooms/' + code + '/owner').then(o => { if (P !== p || p.closed) return; if (o) p.kicked = true; else p.closed = true; lsSet(K_PLAYER, null); rerenderPlay(); }).catch(() => {}), 1200);
     } else if (!was && p.me) rerenderPlay();
+    else if (p.pub && p.pub.phase === 'lobby' && !p.pub.game) rerenderPlay();
   }));
   DB.presence('players/' + code + '/' + DB.uid + '/on');
   go('play');
@@ -775,7 +794,7 @@ function onPub(old, pub) {
     }
     if (pub.qi === 0 && old && old.phase === 'lobby') { P.my = {}; lsSet(kMy(P.code), P.my); }
     if (old !== undefined && pub.q && pub.q.intro && !hostPlays()) showIntro(pub.qi, pub.qn, pub.q, qS(pub.q));
-    if (old !== undefined && ttsAuto(pub.kids) && pub.q) setTimeout(() => { if (P && P.pub && P.pub.qi === pub.qi && P.pub.phase === 'q' && ttsAuto(pub.kids)) speak(qSpeech(pub.q)); }, Math.max(300, qS(pub.q) - DB.now() + 200));
+    if (old !== undefined && ttsAuto(kidsP(pub)) && pub.q) setTimeout(() => { if (P && P.pub && P.pub.qi === pub.qi && P.pub.phase === 'q' && ttsAuto(kidsP(pub))) speak(qSpeech(pqFor(pub.q, myLv()))); }, Math.max(300, qS(pub.q) - DB.now() + 200));
   }
   if (pub && pub.phase === 'lobby') { P.my = {}; lsSet(kMy(P.code), {}); }
   rerenderPlay();
@@ -799,12 +818,14 @@ function vPlay() {
       <h1>Du bist dabei, ${esc(P.name)}! 🎉</h1>
       <p>Warte, bis der Spielleiter startet …</p>
       <p class="mute"><span id="pcount">${P.nPlayers}</span> Spieler im Raum</p>
-      <p><span class="spin"></span></p></div>`;
+      <p><span class="spin"></span></p>
+      <div class="pchips" style="justify-content:center;margin:6px 0 14px">${Object.values(P.pl || {}).filter(x => x && x.n).map(x => `<span class="pchip nobtn">${lvIco(x.lv)} ${esc(x.n)}</span>`).join('')}</div>
+      <label class="lbl">Deine Stufe</label>${lvSeg('pLv', myLv())}</div>`;
   }
-  const q = pub.q || {};
-  const spk = TTS.ok && pub.phase === 'q' ? `<button class="spk" data-act="speakQ" aria-label="Frage vorlesen">🔊</button><button class="spk ${ttsAuto(pub.kids) ? 'on' : ''}" data-act="ttsAuto" style="font-size:.8rem" title="Jede Frage automatisch vorlesen">Auto ${ttsAuto(pub.kids) ? 'an' : 'aus'}</button>` : '';
-  const qhead = `<div class="row between"><span><span class="badge">Frage ${pub.qi + 1} / ${nq}</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}</span><span class="row">${spk}${pub.phase === 'q' && q.lim ? `<span class="cd" data-end="${qS(q) + q.lim * 1000}" data-lim="${q.lim}"></span>` : ''}</span></div>
-    <div class="qtitle" ${pub.kids ? 'style="font-size:1.6rem"' : ''}>${esc(q.t)}</div>`;
+  const q = pqFor(pub.q, myLv()) || {}, kids = kidsP(pub);
+  const spk = TTS.ok && pub.phase === 'q' ? `<button class="spk" data-act="speakQ" aria-label="Frage vorlesen">🔊</button><button class="spk ${ttsAuto(kids) ? 'on' : ''}" data-act="ttsAuto" style="font-size:.8rem" title="Jede Frage automatisch vorlesen">Auto ${ttsAuto(kids) ? 'an' : 'aus'}</button>` : '';
+  const qhead = `<div class="row between"><span><span class="badge">Frage ${pub.qi + 1} / ${nq}</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}${q.myLv ? `<span class="catb">${lvInfo(q.myLv).icon} ${esc(lvInfo(q.myLv).name)}</span>` : ''}</span><span class="row">${spk}${pub.phase === 'q' && q.lim ? `<span class="cd" data-end="${qS(q) + q.lim * 1000}" data-lim="${q.lim}"></span>` : ''}</span></div>
+    <div class="qtitle" ${kids ? 'style="font-size:1.6rem"' : ''}>${esc(q.t)}</div>`;
   const mine = P.my[pub.qi];
   if (pub.phase === 'q') {
     const expired = q.lim && q.start && DB.now() > qS(q) + q.lim * 1000;
@@ -854,12 +875,12 @@ function vPlay() {
   const me = board.find(b => b.u === DB.uid);
   const rankLine = me ? `<p style="font-size:1.1rem">Platz <b>${me.r}</b> von ${board.length} · <b>${me.p}</b> Punkte</p>` : '';
   if (pub.phase === 'reveal') {
-    const res = pub.res || {};
+    const res = (pub.res && pub.res.lv ? pub.res.lv[q.myLv] : pub.res) || {};
     let verdict;
     if (res.poll) verdict = `<div class="big-ok" style="color:var(--pri)">${q.k === 'word' ? 'Danke für deine Antwort!' : 'Danke für deine Stimme!'}</div>`;
     else if (!me || me.ok === -1) verdict = `<div class="big-bad">Keine Antwort</div>`;
     else if (q.k === 'est') verdict = me.ok === 1 ? `<div class="big-ok">Am nächsten dran! +${me.d}</div>` : `<div class="big-ok" style="color:var(--warn)">+${me.d} Punkte</div>`;
-    else if (pub.kids) verdict = me.ok === 1 ? `<div class="big-ok">Super, richtig! 🎉 +${me.d}</div>` : `<div class="big-bad" style="color:var(--warn);font-size:1.5rem">Knapp daneben – beim nächsten Mal klappt's! 💪</div>`;
+    else if (kids) verdict = me.ok === 1 ? `<div class="big-ok">Super, richtig! 🎉 +${me.d}</div>` : `<div class="big-bad" style="color:var(--warn);font-size:1.5rem">Knapp daneben – beim nächsten Mal klappt's! 💪</div>`;
     else if (q.k === 'order' && me.ok !== 1) verdict = `<div class="big-bad">Leider nicht ganz</div><p>${toArr(me.a).filter((v, k) => v === k).length} von ${(q.o || []).length} an der richtigen Stelle</p>`;
     else verdict = me.ok === 1 ? `<div class="big-ok">Richtig! +${me.d}</div>` : `<div class="big-bad">Leider falsch</div>`;
     const timeLine = me && me.ms >= 0 && !res.poll ? `<p class="mute">Deine Zeit: ${fmtS(me.ms)}${q.k === 'est' && me.a != null ? ' · Deine Schätzung: ' + fmtN(me.a) + ' ' + esc(q.unit || '') : ''}</p>` : '';
@@ -927,12 +948,12 @@ function boardList(board, top, meU) {
   const shown = board.slice(0, top);
   const me = board.find(b => b.u === meU);
   if (me && !shown.includes(me)) shown.push(me);
-  return `<ol class="board">${shown.map((b, k) => `${k === top && me ? '<li style="background:none;justify-content:center" class="mute">…</li>' : ''}<li class="${b.u === meU ? 'me' : ''}"><span class="rk">${b.r}.</span><span class="nm">${esc(b.n)}</span>${b.d > 0 ? `<span class="dl">+${b.d}</span>` : '<span class="dl"></span>'}<span class="pt">${b.p}</span></li>`).join('')}</ol>`;
+  return `<ol class="board">${shown.map((b, k) => `${k === top && me ? '<li style="background:none;justify-content:center" class="mute">…</li>' : ''}<li class="${b.u === meU ? 'me' : ''}"><span class="rk">${b.r}.</span><span class="nm">${esc(b.n)} ${lvIco(b.lv)}</span>${b.d > 0 ? `<span class="dl">+${b.d}</span>` : '<span class="dl"></span>'}<span class="pt">${b.p}</span></li>`).join('')}</ol>`;
 }
 function podium(board) {
   const t = board.slice(0, 3);
   if (!t.length) return '';
-  const pd = (b, cls) => b ? `<div class="pd ${cls}"><div class="who">${esc(b.n)}<br><span class="mute small">${b.p} P.</span></div><div class="blk">${b.r}</div></div>` : `<div class="pd ${cls}"></div>`;
+  const pd = (b, cls) => b ? `<div class="pd ${cls}"><div class="who">${esc(b.n)} ${lvIco(b.lv)}<br><span class="mute small">${b.p} P.</span></div><div class="blk">${b.r}</div></div>` : `<div class="pd ${cls}"></div>`;
   return `<div class="podium">${t[1] ? pd(t[1], 'p2') : ''}${pd(t[0], 'p1')}${t[2] ? pd(t[2], 'p3') : ''}</div>`;
 }
 
@@ -941,7 +962,17 @@ function podium(board) {
    ========================================================= */
 const FR = window.FRAGEN || { stufen: [], kategorien: [], daten: {} };
 const catLabel = id => { const c = FR.kategorien.find(k => k.id === id); return c ? c.icon + ' ' + c.name : ''; };
-const lvlName = id => id === 'mix' ? 'Gemischt' : ((FR.stufen.find(x => x.id === id) || {}).name || '');
+const LVS = ['k', 'l', 'm', 's'];
+const lvInfo = id => FR.stufen.find(x => x.id === id) || FR.stufen.find(x => x.id === 'm');
+const lvIco = id => LVS.includes(id) ? `<span class="lvi" title="Stufe ${esc(lvInfo(id).name)}">${lvInfo(id).icon}</span>` : '';
+function lvKey(map, lv) { if (!map) return null; if (map[lv]) return lv; return ({ k: ['k', 'l', 'm', 's'], l: ['l', 'm', 'k', 's'], s: ['s', 'm', 'l', 'k'] }[lv] || ['m', 'l', 's', 'k']).find(x => map[x]); }
+function qFor(q, lv) { if (!q || !q.lv) return q; const v = q.lv[lvKey(q.lv, lv)]; return { ...v, id: q.id, lim: q.lim, cat: v.cat || q.cat }; }
+function pqFor(pq, lv) { if (!pq || !pq.lv) return pq; const L = lvKey(pq.lv, lv); return { ...pq, ...(pq.lv[L] || {}), lv: null, myLv: L }; }
+const myLv = () => (P && P.me && P.me.lv) || lsGet('mygame-lv', 'm');
+const kidsP = pub => !!(pub && (pub.kids || myLv() === 'k'));
+const lvOf = u => (H && H.players && H.players[u] && H.players[u].lv) || 'm';
+const lvSeg = (act, cur) => `<div class="seg lvseg">${FR.stufen.map(x => `<button class="${cur === x.id ? 'on' : ''}" data-act="${act}" data-l="${x.id}">${x.icon} ${esc(x.name)}</button>`).join('')}</div>`;
+const lvlName = id => id === 'each' ? 'Jeder seine Stufe' : id === 'mix' ? 'Gemischt' : ((FR.stufen.find(x => x.id === id) || {}).name || '');
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function catParse(line, cat, src) {
   if (line[0] === '>') { const p = line.slice(1).split('|'); return { k: 'order', t: p[0], o: p.slice(1).map(t => ({ t })), cat, src }; }
@@ -951,16 +982,36 @@ function catParse(line, cat, src) {
   return { k: 'mc', t: p[0], o: p.slice(1).map(x => ({ t: x.replace(/^\*/, ''), ok: x[0] === '*' })), cat, src };
 }
 function catPool(sel) {
-  const lv = sel.lvl === 'mix' ? ['l', 'm', 's'] : [sel.lvl];
+  const each = sel.lvl === 'each', lv = sel.lvl === 'mix' ? ['l', 'm', 's'] : each ? LVS : [sel.lvl];
   const pool = [];
   sel.cats.forEach(c => lv.forEach(l => ((FR.daten[c] || {})[l] || []).forEach((line, i) => {
     if (!sel.est && line[0] === '#') return;
-    if (sel.ord === false && line[0] === '>') return;
+    if ((sel.ord === false || each) && line[0] === '>') return;
     pool.push({ line, cat: c, src: c + '.' + l + '.' + i });
   })));
   return pool;
 }
+function catBuildEach(sel) {
+  const used = new Set(lsGet('mygame-used', []));
+  const by = {};
+  catPool(sel).forEach(x => { const L = x.src.split('.')[1]; const m = by[x.cat] = by[x.cat] || {}; (m[L] = m[L] || []).push(x); });
+  Object.values(by).forEach(m => Object.keys(m).forEach(L => { const s = shuffle(m[L]); m[L] = s.filter(x => !used.has(x.src)).concat(s.filter(x => used.has(x.src))); }));
+  const has = c => LVS.some(L => (by[c][L] || []).length);
+  const cats = shuffle(Object.keys(by)), qs = [], picked = [], lim = sel.lim ? +sel.lim : 30;
+  for (let k = 0; qs.length < sel.n; k++) {
+    const live = cats.filter(has); if (!live.length) break;
+    const c = live[k % live.length], lv = {};
+    LVS.forEach(L => { const l = by[c][L]; if (l && l.length) { const x = l.shift(); picked.push(x.src); const q = catParse(x.line, x.cat, x.src); if (q.k === 'mc') q.o = shuffle(q.o); q.lim = lim; lv[L] = q; } });
+    qs.push({ ...clone(lv.m || lv.l || lv.s || lv.k), id: rid(), lim, lv });
+  }
+  if (!qs.length) return null;
+  lsSet('mygame-used', [...used, ...picked].slice(-2000));
+  const names = sel.cats.length === FR.kategorien.length ? 'Alle Themen' : sel.cats.map(c => (FR.kategorien.find(k => k.id === c) || {}).name).join(', ');
+  const sc = sel.sc === 'speed' || sel.sc === 'simple' ? sel.sc : 'simple';
+  return { title: (names.length > 50 ? sel.cats.length + ' Themen' : names) + ' – Jeder seine Stufe', sc, board: true, kids: false, qs, gen: clone(sel) };
+}
 function catBuild(sel) {
+  if (sel.lvl === 'each') return catBuildEach(sel);
   const pool = catPool(sel);
   if (!pool.length) return null;
   const used = new Set(lsGet('mygame-used', []));
@@ -991,7 +1042,8 @@ function vCat() {
   <div class="card"><div class="row between"><h2 style="margin:0">Themen</h2><div class="row"><button class="btn sm" data-act="catAll">Alle</button><button class="btn sm" data-act="catNone">Keine</button></div></div>
   <div class="cats" style="margin-top:10px">${FR.kategorien.map(c => `<button class="cat ${CATSEL.cats.includes(c.id) ? 'on' : ''}" data-act="catTog" data-c="${c.id}"><span class="ci">${c.icon}</span><span>${esc(c.name)}</span></button>`).join('')}</div></div>
   <div class="card"><h2 style="margin-top:0">Schwierigkeit</h2>
-  <div class="seg">${FR.stufen.map(x => `<button class="${CATSEL.lvl === x.id ? 'on' : ''}" data-act="catLvl" data-l="${x.id}">${x.icon} ${esc(x.name)}</button>`).join('')}<button class="${CATSEL.lvl === 'mix' ? 'on' : ''}" data-act="catLvl" data-l="mix">🎲 Gemischt</button></div>
+  <div class="seg">${FR.stufen.map(x => `<button class="${CATSEL.lvl === x.id ? 'on' : ''}" data-act="catLvl" data-l="${x.id}">${x.icon} ${esc(x.name)}</button>`).join('')}<button class="${CATSEL.lvl === 'mix' ? 'on' : ''}" data-act="catLvl" data-l="mix">🎲 Gemischt</button><button class="${CATSEL.lvl === 'each' ? 'on' : ''}" data-act="catLvl" data-l="each">👥 Jeder seine Stufe</button></div>
+  ${CATSEL.lvl === 'each' ? '<p class="hint"><b>Für Kinder und Erwachsene gemeinsam:</b> Jeder wählt beim Beitreten seine Stufe (🧒 Kinder, 🙂 Leicht, 🤔 Mittel, 🧠 Schwer). Pro Runde bekommen alle eine Frage zum selben Thema, aber jeder in seiner Stufe. Die Stufe steht bei allen neben dem Namen. Wertung „Automatisch“ = nur richtig (1 Punkt pro richtiger Antwort), damit alle die gleiche Chance haben. Reihenfolge-Fragen sind hier nicht dabei.</p>' : ''}
   ${CATSEL.lvl === 'k' ? '<p class="hint">Kinder-Fragen: einfache Sprache, meist 3 Antworten, 30 Sekunden Zeit, Kindermodus mit Vorlesen ist an.</p>' : ''}
   <div class="row" style="margin-top:12px">
     <div style="flex:1 1 160px"><label class="lbl">Anzahl Fragen</label><select data-cf="n">${[5, 10, 15, 20, 30].map(n => `<option value="${n}" ${+CATSEL.n === n ? 'selected' : ''}>${n} Fragen</option>`).join('')}</select></div>
@@ -999,14 +1051,14 @@ function vCat() {
   </div>
   <label class="lbl" style="margin-top:12px">Wertung</label>
   <select data-cf="sc" data-str="1">
-    <option value="auto" ${!CATSEL.sc || CATSEL.sc === 'auto' ? 'selected' : ''}>Automatisch (Kinder: nur richtig, sonst richtig + schnell)</option>
+    <option value="auto" ${!CATSEL.sc || CATSEL.sc === 'auto' ? 'selected' : ''}>Automatisch (Kinder und „Jeder seine Stufe“: nur richtig, sonst richtig + schnell)</option>
     <option value="speed" ${CATSEL.sc === 'speed' ? 'selected' : ''}>Richtig + schnell (500–1000 Punkte je nach Zeit)</option>
     <option value="simple" ${CATSEL.sc === 'simple' ? 'selected' : ''}>Nur richtig (1 Punkt je richtige Antwort)</option>
   </select>
   <label class="chk" style="margin-top:12px"><input type="checkbox" data-cf="est" ${CATSEL.est ? 'checked' : ''}> Schätzfragen mit dabei</label>
   <label class="chk"><input type="checkbox" data-cf="ord" ${CATSEL.ord !== false ? 'checked' : ''}> Reihenfolge-Fragen mit dabei (z. B. „Sortiere von klein nach groß“)</label>
   </div>
-  <p class="mute">${pool.length ? `${pool.length} passende Fragen im Katalog.` : 'Bitte mindestens ein Thema wählen.'}${pool.length && pool.length < CATSEL.n ? ' Es gibt weniger Fragen als gewünscht – das Quiz wird kürzer.' : ''}</p>
+  <p class="mute">${pool.length ? `${pool.length} passende Fragen im Katalog.` : 'Bitte mindestens ein Thema wählen.'}${pool.length && CATSEL.lvl !== 'each' && pool.length < CATSEL.n ? ' Es gibt weniger Fragen als gewünscht – das Quiz wird kürzer.' : ''}</p>
   <button class="btn pri big full" data-act="catMake" ${pool.length ? '' : 'disabled'}>Quiz erstellen (Fragen ansehen und bearbeiten)</button>
   <button class="btn big full" style="margin-top:8px" data-act="catStart" ${pool.length ? '' : 'disabled'}>▶ Erstellen &amp; sofort starten – ohne Vorschau</button>
   <button class="btn big full" style="margin-top:8px" data-act="go" data-v="catpick">📋 Alle Fragen ansehen und selbst aussuchen</button>
@@ -1159,8 +1211,8 @@ function vQuizzes() {
   return `${topbar('Quiz – meine Quizze')}
   <p class="mute small">Deine Quizze werden nur auf diesem Gerät gespeichert. Zum Sichern oder Weitergeben: „Exportieren“.</p>
   <div class="row"><button class="btn pri" data-act="go" data-v="cat">🎲 Quiz aus dem Fragenkatalog</button><button class="btn" data-act="qNew">+ Eigenes Quiz</button><button class="btn" data-act="qImport">Importieren</button><input type="file" id="qFile" accept=".json,application/json" hidden></div>
-  <div class="card qlist">${QUIZZES.length ? QUIZZES.map(q => `<div class="item"><div class="grow"><b>${esc(q.title || 'Ohne Titel')}</b><br><span class="mute small">${q.qs.length} Frage${q.qs.length === 1 ? '' : 'n'} · ${q.sc === 'speed' ? 'Richtig + schnell' : 'Nur richtig'}${q.kids ? ' · 🧒 Kindermodus' : ''}</span></div>
-    <button class="btn pri" data-act="hostStart" data-id="${q.id}">▶ Starten</button><button class="btn" data-act="qEdit" data-id="${q.id}">Bearbeiten</button></div>`).join('') : '<p class="mute">Noch keine Quizze.</p>'}</div>
+  <div class="card qlist">${QUIZZES.length ? QUIZZES.map(q => `<div class="item"><div class="grow"><b>${esc(q.title || 'Ohne Titel')}</b><br><span class="mute small">${q.qs.length} Frage${q.qs.length === 1 ? '' : 'n'} · ${q.sc === 'speed' ? 'Richtig + schnell' : 'Nur richtig'}${q.kids ? ' · 🧒 Kindermodus' : ''}${q.qs.some(x => x.lv) ? ' · 👥 Jeder seine Stufe' : ''}</span></div>
+    <button class="btn pri" data-act="hostStart" data-id="${q.id}">▶ Starten</button><button class="btn" data-act="qEdit" data-id="${q.id}">Bearbeiten</button><button class="btn bad" data-act="qDelL" data-id="${q.id}" data-arm title="Quiz löschen" aria-label="Quiz löschen">🗑 Löschen</button></div>`).join('') : '<p class="mute">Noch keine Quizze.</p>'}</div>
   ${LOCAL ? `<p class="hint">Testmodus: Du kannst einen zweiten Tab mit dieser Seite öffnen und dort mitspielen, oder in der Lobby Test-Spieler hinzufügen.</p>` : ''}`;
 }
 function limOpts(sel) { return LIMITS.map(l => `<option value="${l}" ${+sel === l ? 'selected' : ''}>${l ? l + ' Sekunden' : 'ohne Zeitlimit'}</option>`).join(''); }
@@ -1195,6 +1247,13 @@ function vEdit() {
 function probsHtml(probs) { return probs.length ? `<div class="card"><b>Noch zu erledigen:</b>${probs.slice(0, 6).map(p => `<div class="err">• ${esc(p)}</div>`).join('')}${probs.length > 6 ? '<div class="err">…</div>' : ''}</div>` : ''; }
 function qCard(q, i, n) {
   const tools = `<div class="row"><button class="btn sm" data-act="qUp" data-q="${i}" ${i ? '' : 'disabled'} aria-label="nach oben">↑</button><button class="btn sm" data-act="qDown" data-q="${i}" ${i < n - 1 ? '' : 'disabled'} aria-label="nach unten">↓</button><button class="btn sm" data-act="qCopy" data-q="${i}">Kopie</button><button class="btn sm bad" data-act="qRm" data-q="${i}" data-arm>Löschen</button></div>`;
+  if (q.lv) {
+    const ans = v => v.k === 'mc' ? v.o.map(o => (o.ok ? '✓ ' : '') + o.t).join(' · ') : 'Richtig: ' + fmtN(parseNum(v.v)) + ' ' + (v.unit || '');
+    return `<div class="qcard"><div class="qhead"><span class="qnum">${i + 1}.</span><span class="badge grey">👥 Jeder seine Stufe</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}<div class="grow"></div>
+      <select data-q="${i}" data-qf="lim" style="width:auto">${limOpts(q.lim)}</select></div>
+      ${LVS.filter(L => q.lv[L]).map(L => `<div class="lvq"><div class="lvh">${lvInfo(L).icon} ${esc(lvInfo(L).name)}</div><b>${esc(q.lv[L].t)}</b><div class="mute small">${esc(ans(q.lv[L]))}</div></div>`).join('')}
+      <div style="margin-top:8px">${tools}</div></div>`;
+  }
   let body;
   if (q.k === 'word') {
     body = `<label class="lbl">Wie viele Wörter darf jeder schicken?</label><select data-q="${i}" data-qf="n" style="width:auto">${[1, 2, 3].map(n => `<option value="${n}" ${+q.n === n ? 'selected' : ''}>${n} ${n === 1 ? 'Wort' : 'Wörter'}</option>`).join('')}</select>
@@ -1348,6 +1407,7 @@ async function hostQuestion(i) {
     pq.o = pm.map(k => q.o[k].t);
   } else if (q.k === 'word') pq.n = Math.min(3, Math.max(1, +q.n || 1));
   else pq.unit = q.unit || '';
+  if (q.lv) { pq.lv = {}; Object.keys(q.lv).forEach(L => { const v = q.lv[L], x = { t: v.t, k: v.k }; if (v.k === 'mc') { x.o = v.o.map(o => o.t); x.multi = v.o.filter(o => o.ok).length > 1; } else x.unit = v.unit || ''; if (v.cat) x.cat = v.cat; pq.lv[L] = x; }); }
   try {
     if (i === 0 && !Object.keys(H.res).length) await DB.remove('answers/' + H.code);
     await DB.update('rooms/' + H.code, { pub: { phase: 'q', qi: i, qk: String(i), qn: H.quiz.qs.length, title: H.quiz.title, sc: H.quiz.sc, kids: !!H.quiz.kids, theme: myTheme(), q: pq, live: { n: 0 } }, updated: DB.TS });
@@ -1363,7 +1423,7 @@ async function hostQuestion(i) {
 function buildBoard(qi) {
   const list = totals(H);
   const r = qi != null ? (H.res[qi] || {}) : {};
-  return list.map(t => ({ u: t.u, n: t.n, p: t.p, r: t.r, c: t.c, d: r[t.u] ? r[t.u].p : 0, ok: r[t.u] ? r[t.u].ok : -1, ms: r[t.u] ? r[t.u].ms : -1, ...(r[t.u] && r[t.u].a != null ? { a: r[t.u].a } : {}) }));
+  return list.map(t => ({ u: t.u, n: t.n, lv: lvOf(t.u), p: t.p, r: t.r, c: t.c, d: r[t.u] ? r[t.u].p : 0, ok: r[t.u] ? r[t.u].ok : -1, ms: r[t.u] ? r[t.u].ms : -1, ...(r[t.u] && r[t.u].a != null ? { a: r[t.u].a } : {}) }));
 }
 async function hostReveal() {
   if (!H || H.phase !== 'q' || revealing) return;
@@ -1373,7 +1433,7 @@ async function hostReveal() {
   const q = H.quiz.qs[H.i];
   // letzte Antworten sicher holen
   try { const v = await DB.get('answers/' + H.code + '/' + H.i); if (v) H.answers = v; } catch (e) {}
-  const { r, res } = scoreQuestion(q, H.answers, H.start || DB.now(), H.quiz.sc, H.perm && H.perm[H.i]);
+  const { r, res } = scoreAll(q, H.answers, H.start || DB.now(), H.quiz.sc, H.perm && H.perm[H.i]);
   H.res[H.i] = r;
   H.rres = H.rres || {}; H.rres[H.i] = res;
   H.phase = 'reveal';
@@ -1450,20 +1510,16 @@ function vHost() {
     const ids = Object.keys(H.players);
     return top + hostInvite(qz.title) + `
       <div class="card"><div class="row between"><h2 style="margin:0">Spieler (${ids.length})</h2>${DB.local ? '<button class="btn sm" data-act="addBots">+3 Test-Spieler</button>' : ''}</div>
-      <div class="pchips" style="margin-top:10px">${ids.length ? ids.map(u => `<span class="pchip ${H.players[u].on ? '' : 'off'}">${esc(H.players[u].n)}<button data-act="kick" data-u="${esc(u)}" title="Entfernen" aria-label="${esc(H.players[u].n)} entfernen">✕</button></span>`).join('') : '<span class="mute">Warte auf Spieler …</span>'}</div></div>
+      <div class="pchips" style="margin-top:10px">${ids.length ? ids.map(u => `<span class="pchip ${H.players[u].on ? '' : 'off'}">${lvIco(H.players[u].lv)} ${esc(H.players[u].n)}<button data-act="kick" data-u="${esc(u)}" title="Entfernen" aria-label="${esc(H.players[u].n)} entfernen">✕</button></span>`).join('') : '<span class="mute">Warte auf Spieler …</span>'}</div></div>
       <div class="row end"><button class="btn pri big" data-act="hostGo" ${ids.length ? '' : 'disabled'}>Spiel starten ▶</button></div>
       ${ids.length ? '' : '<p class="hint" style="text-align:right">Sobald jemand beigetreten ist, kannst du starten.</p>'}`;
   }
   const q = qz.qs[H.i] || {};
-  const qhead = `<div class="row between"><span><span class="badge">Frage ${H.i + 1} / ${nq}</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}</span><span class="row"><span class="mute small">${qKind(q)}</span>${TTS.ok && H.phase === 'q' ? '<button class="spk" data-act="speakHost" aria-label="Frage vorlesen">🔊</button>' : ''}</span></div><div class="qtitle">${esc(q.t)}</div>`;
+  const qhead = `<div class="row between"><span><span class="badge">Frage ${H.i + 1} / ${nq}</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}</span><span class="row"><span class="mute small">${q.lv ? '👥 Jeder seine Stufe' : qKind(q)}</span>${TTS.ok && H.phase === 'q' && !q.lv ? '<button class="spk" data-act="speakHost" aria-label="Frage vorlesen">🔊</button>' : ''}</span></div>${q.lv ? '<div class="qtitle" style="font-size:1.3rem">Jeder bekommt eine Frage passend zu seiner Stufe:</div>' : `<div class="qtitle">${esc(q.t)}</div>`}`;
   if (H.phase === 'q') {
     const end = H.start && q.lim ? H.start + q.lim * 1000 : 0;
     return top + `<div class="card">${qhead}
-      ${q.k === 'num' ? `<p class="mute" style="font-size:1.2rem">Alle tippen das Ergebnis ein.</p>`
-        : q.k === 'word' ? `<p class="mute" style="font-size:1.1rem">Alle schicken ${+q.n > 1 ? 'bis zu ' + q.n + ' Wörter' : 'ein Wort'} – die Wolke wächst live:</p><div id="hCloud">${cloudHtml(scoreQuestion(q, H.answers, 0, 'simple').res.words)}</div>`
-        : q.k === 'order' ? `<p class="mute">Alle bringen diese Antworten in die richtige Reihenfolge:</p><div class="ans">${((H.perm && H.perm[H.i]) || q.o.map((_, k) => k)).map((k, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(q.o[k].t)}</span></div>`).join('')}</div>`
-        : q.k === 'mc' ? `<div class="ans">${q.o.map((o, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(o.t)}</span></div>`).join('')}</div>`
-        : `<p class="mute" style="font-size:1.2rem">Alle geben eine Zahl${q.unit ? ' (' + esc(q.unit) + ')' : ''} ein.</p>`}
+      ${q.lv ? hostLvBody(q) : hostQBody(q)}
       ${end ? `<div class="pbar"><i id="hBar"></i></div>` : ''}
       <div class="row between" style="margin-top:12px">
         <div style="font-size:1.4rem;font-weight:800"><span id="hAns">${Object.keys(H.answers || {}).length}</span> / <span id="hPl2">${Object.keys(H.players).length}</span> Antworten</div>
@@ -1474,6 +1530,13 @@ function vHost() {
   const nextBtn = `<button class="btn pri big" data-act="hostNext">${last ? 'Endergebnis 🏁' : 'Nächste Frage ▶'}</button>`;
   if (H.phase === 'reveal') {
     const r = H.res[H.i] || {};
+    if (q.lv) {
+      const rr = (H.rres && H.rres[H.i]) || {}, lvr = rr.lv || {};
+      const fast = Object.keys(r).filter(u => r[u].ok === 1).sort((a, b) => r[a].ms - r[b].ms).slice(0, 3);
+      const blocks = LVS.filter(L => lvr[L] && lvr[L].n).map(L => { const v = qFor(q, L); return `<div class="lvq"><div class="lvh">${lvInfo(L).icon} ${esc(lvInfo(L).name)}</div><div class="qtitle" style="font-size:1.2rem">${esc(v.t)}</div>${resultBlock(v, lvr[L])}</div>`; }).join('');
+      return top + `<div class="card">${qhead}${blocks || '<p class="mute">Niemand hat geantwortet.</p>'}${fast.length ? `<p class="mute">⚡ Am schnellsten richtig: ${fast.map(u => `<b>${esc(H.names[u] || '?')}</b> (${fmtS(r[u].ms)})`).join(', ')}</p>` : ''}</div>
+        <div class="card"><h2 class="center" style="margin-top:0">Zwischenstand nach Frage ${H.i + 1} von ${nq}</h2>${boardList(buildBoard(H.i), 10)}</div><div class="row end">${nextBtn}</div>`;
+    }
     let extra = '';
     if (q.k === 'est') {
       const near = Object.keys(r).filter(u => r[u].ok === 1);
@@ -1504,11 +1567,22 @@ function vHost() {
     const nScored = qz.qs.filter(x => x.k === 'est' || x.k === 'num' || x.k === 'order' || (x.k === 'mc' && x.o.some(o => o.ok))).length;
     return top + `<div class="card center"><h1>🏁 Endergebnis – ${esc(qz.title)}</h1>${podium(buildBoard(null))}</div>
       <div class="card"><table class="res"><tr><th>Platz</th><th>Name</th><th class="n">Punkte</th><th class="n">Richtig</th><th class="n">Ø Zeit richtig</th></tr>
-      ${list.map(t => `<tr><td>${t.r}.</td><td>${esc(t.n)}</td><td class="n"><b>${t.p}</b></td><td class="n">${t.c} / ${nScored}</td><td class="n">${avg(t)}</td></tr>`).join('')}</table></div>
+      ${list.map(t => `<tr><td>${t.r}.</td><td>${esc(t.n)} ${lvIco(lvOf(t.u))}</td><td class="n"><b>${t.p}</b></td><td class="n">${t.c} / ${nScored}</td><td class="n">${avg(t)}</td></tr>`).join('')}</table></div>
       <div class="card row"><button class="btn" data-act="csv">Ergebnis als Excel (CSV)</button><button class="btn" data-act="copyRes">Ergebnis kopieren</button>
       <div class="grow"></div><button class="btn" data-act="hostRestart">Nochmal spielen</button><button class="btn pri" data-act="hostEnd">Fertig – Raum schließen</button></div>`;
   }
   return top + '<div class="card">?</div>';
+}
+function hostQBody(q) {
+  return q.k === 'num' ? `<p class="mute" style="font-size:1.2rem">Alle tippen das Ergebnis ein.</p>`
+        : q.k === 'word' ? `<p class="mute" style="font-size:1.1rem">Alle schicken ${+q.n > 1 ? 'bis zu ' + q.n + ' Wörter' : 'ein Wort'} – die Wolke wächst live:</p><div id="hCloud">${cloudHtml(scoreQuestion(q, H.answers, 0, 'simple').res.words)}</div>`
+        : q.k === 'order' ? `<p class="mute">Alle bringen diese Antworten in die richtige Reihenfolge:</p><div class="ans">${((H.perm && H.perm[H.i]) || q.o.map((_, k) => k)).map((k, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(q.o[k].t)}</span></div>`).join('')}</div>`
+        : q.k === 'mc' ? `<div class="ans">${q.o.map((o, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(o.t)}</span></div>`).join('')}</div>`
+        : `<p class="mute" style="font-size:1.2rem">Alle geben eine Zahl${q.unit ? ' (' + esc(q.unit) + ')' : ''} ein.</p>`;
+}
+function hostLvBody(q) {
+  const here = [...new Set(Object.keys(H.players).map(u => lvKey(q.lv, lvOf(u))))];
+  return LVS.filter(L => q.lv[L] && (!here.length || here.includes(L))).map(L => { const v = qFor(q, L); return `<div class="lvq"><div class="lvh">${lvInfo(L).icon} ${esc(lvInfo(L).name)}</div><div class="qtitle" style="font-size:1.25rem">${esc(v.t)}</div>${hostQBody(v)}</div>`; }).join('');
 }
 function resultText() {
   const list = totals(H);
@@ -1532,15 +1606,16 @@ async function addBots() {
   const have = Object.values(H.players).map(p => p.n);
   const free = BOTNAMES.filter(n => !have.includes(n + ' (Bot)')).slice(0, 3);
   const up = {};
-  free.forEach(n => { up['players/' + H.code + '/bot' + rid(6)] = { n: n + ' (Bot)', j: Date.now(), on: true, bot: true }; });
+  free.forEach(n => { up['players/' + H.code + '/bot' + rid(6)] = { n: n + ' (Bot)', j: Date.now(), on: true, bot: true, lv: LVS[Math.floor(Math.random() * 4)] }; });
   await DB.update('', up);
 }
 function runBots() {
-  const q = H.quiz.qs[H.i], i = H.i;
-  const lim = (q.lim || 20) * 1000;
+  const Q0 = H.quiz.qs[H.i], i = H.i;
+  const lim = (Q0.lim || 20) * 1000;
   Object.keys(H.players).filter(u => H.players[u].bot).forEach(u => {
     botTimers.push(setTimeout(() => {
       if (!H || H.phase !== 'q' || H.i !== i) return;
+      const q = qFor(Q0, lvOf(u));
       let a;
       if (q.k === 'est') { const v = parseNum(q.v); a = Math.round(v * (0.6 + Math.random() * 0.8)); }
       else if (q.k === 'num') { const v = parseNum(q.v); a = Math.random() < .75 ? v : v + (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3)); }
@@ -1568,12 +1643,13 @@ addEventListener('beforeunload', e => { if (H && H.phase !== 'lobby' && H.phase 
 function vHelp() {
   const t = (s, b) => `<details class="help"><summary>${s}</summary><div style="margin-top:8px">${b}</div></details>`;
   return `${topbar('Anleitung')}<div class="card">
-  ${t('Mitspielen', '<p>Öffne den Link, den du bekommen hast, oder gib auf der Startseite den 6-stelligen Code ein. Dann deinen Namen eintippen – fertig. Die Fragen erscheinen automatisch auf deinem Handy.</p>')}
-  ${t('Ein Quiz erstellen', '<p>Startseite → <b>Quiz</b> → <b>+ Neues Quiz</b>. Fragen hinzufügen, Antworten eintragen und die richtige(n) mit <b>richtig</b> markieren.</p><ul><li><b>Eine</b> richtige Antwort: normale Quizfrage</li><li><b>Mehrere</b> richtig: Spieler müssen alle richtigen auswählen</li><li><b>Keine</b> richtig: Umfrage ohne Punkte</li><li><b>Schätzfrage</b>: Spieler geben eine Zahl ein, wer am nächsten dran ist, gewinnt</li><li><b>Reihenfolge</b>: Einträge in der richtigen Reihenfolge eingeben, im Spiel werden sie gemischt; Punkte gibt es nur, wenn alles stimmt</li><li><b>Wortwolke</b>: Jeder schickt 1–3 Wörter, häufige Wörter erscheinen größer (keine Punkte)</li></ul><p>Alles wird automatisch auf diesem Gerät gespeichert.</p>')}
-  ${t('Spiel leiten', '<p><b>▶ Starten</b> erzeugt einen Code, einen Link und einen QR-Code. Teile den Link (z. B. per WhatsApp) oder zeige den QR-Code auf einem großen Bildschirm. Wenn alle drin sind: <b>Spiel starten</b>.</p><p>Jede Frage endet, wenn die Zeit abgelaufen ist, alle geantwortet haben oder du <b>Auflösen</b> tippst. Danach Zwischenstand und nächste Frage. Am Ende gibt es ein Siegertreppchen und das Ergebnis als Excel-Datei.</p><p>Lass dein Gerät während des Spiels offen. Wenn du die Seite versehentlich schließt: Startseite → <b>Fortsetzen</b>.</p>')}
+  ${t('Mitspielen', '<p>Öffne den Link, den du bekommen hast, oder gib auf der Startseite den 6-stelligen Code ein. Dann deinen Namen eintippen und deine <b>Stufe</b> wählen (🧒 Kinder, 🙂 Leicht, 🤔 Mittel, 🧠 Schwer) – fertig. Die Fragen erscheinen automatisch auf deinem Handy. Die Stufe sehen alle neben deinem Namen; im Warteraum kannst du sie noch ändern.</p>')}
+  ${t('Ein Quiz erstellen', '<p>Startseite → <b>Quiz</b> → <b>+ Eigenes Quiz</b>. Fragen hinzufügen, Antworten eintragen und die richtige(n) mit <b>richtig</b> markieren.</p><ul><li><b>Eine</b> richtige Antwort: normale Quizfrage</li><li><b>Mehrere</b> richtig: Spieler müssen alle richtigen auswählen</li><li><b>Keine</b> richtig: Umfrage ohne Punkte</li><li><b>Schätzfrage</b>: Spieler geben eine Zahl ein, wer am nächsten dran ist, gewinnt</li><li><b>Reihenfolge</b>: Einträge in der richtigen Reihenfolge eingeben, im Spiel werden sie gemischt; Punkte gibt es nur, wenn alles stimmt</li><li><b>Wortwolke</b>: Jeder schickt 1–3 Wörter, häufige Wörter erscheinen größer (keine Punkte)</li><li><b>Rechenaufgabe</b>: Jeder tippt eine genaue Zahl auf dem Ziffernblock</li></ul><p>Alles wird automatisch auf diesem Gerät gespeichert. In der Quiz-Liste löscht <b>🗑 Löschen</b> (zweimal tippen) ein Quiz.</p>')}
+  ${t('Spiel leiten', '<p><b>▶ Starten</b> erzeugt einen Code, einen Link und einen QR-Code. Teile den Link (z. B. per WhatsApp) oder zeige den QR-Code auf einem großen Bildschirm. Wenn alle drin sind: <b>Spiel starten</b>.</p><p>Vor jeder Frage läuft eine kurze Animation mit Countdown – die Antwortzeit startet erst danach. Jede Frage endet, wenn die Zeit abgelaufen ist, alle geantwortet haben oder du <b>Auflösen</b> tippst. Danach Zwischenstand und nächste Frage. Am Ende gibt es ein Siegertreppchen und das Ergebnis als Excel-Datei.</p><p>Lass dein Gerät während des Spiels offen. Wenn du die Seite versehentlich schließt: Startseite → <b>Fortsetzen</b>.</p>')}
   ${t('Punkte', '<p><b>Richtig + schnell:</b> richtige Antwort = 1000 − 500 × (Antwortzeit ÷ Zeitlimit), also 1000 Punkte bei sofortiger Antwort und 500 Punkte in der letzten Sekunde. Ohne Zeitlimit wird mit 30 Sekunden gerechnet. Falsch oder keine Antwort = 0. Bei „mehrere richtig“ zählt es nur, wenn alle richtigen und keine falsche gewählt wurden. Gemessen wird mit der Serveruhr, also für alle gleich fair.</p><p><b>Nur richtig:</b> 1 Punkt pro richtiger Antwort; bei Gleichstand gewinnt, wer insgesamt schneller war.</p><p><b>Schätzfragen:</b> 1000 × (1 − Abstand ÷ richtige Zahl), mindestens 0 – wer 10 % daneben liegt, bekommt 900 Punkte. Bei „Nur richtig“ gibt es 1 Punkt für den/die Nächsten dran.</p><p><b>Umfragen</b> geben keine Punkte. Nach jeder Frage gibt es einen Zwischenstand.</p>')}
-  ${t('Fragenkatalog', '<p>Du musst nicht alle Fragen selbst schreiben: In der Quiz-Liste auf <b>🎲 Quiz aus dem Fragenkatalog</b> tippen, Themen und Schwierigkeit (Kinder, Leicht, Mittel, Schwer oder Gemischt) wählen, Anzahl festlegen – fertig. Die Antworten werden jedes Mal neu gemischt, schon gespielte Fragen kommen erst später wieder.</p>')}
-  ${t('Vorlesen und Kindermodus', '<p>Auf dem Handy der Spieler liest <b>🔊</b> die Frage und die Antworten vor. Mit <b>Auto an</b> wird jede neue Frage automatisch vorgelesen. Im <b>Kindermodus</b> (Häkchen im Quiz) ist das automatische Vorlesen von Anfang an eingeschaltet, die Schrift ist größer und falsche Antworten werden freundlich kommentiert.</p>')}
+  ${t('Fragenkatalog', '<p>Du musst nicht alle Fragen selbst schreiben: Über 900 Fragen in 11 Themen. In der Quiz-Liste auf <b>🎲 Quiz aus dem Fragenkatalog</b> tippen, Themen und Schwierigkeit wählen, Anzahl, Zeit und Wertung festlegen – fertig. Mit Häkchen bestimmst du, ob Schätz- und Reihenfolge-Fragen dabei sind. Die Antworten werden jedes Mal neu gemischt, schon gespielte Fragen kommen erst später wieder.</p><ul><li><b>Quiz erstellen</b>: du siehst die Fragen vorher und kannst sie ändern</li><li><b>Erstellen &amp; sofort starten – ohne Vorschau</b>: ideal, wenn du selbst mitspielst</li><li><b>📋 Alle Fragen ansehen und selbst aussuchen</b>: alle Fragen mit Lösung durchsuchen und gezielt ankreuzen</li></ul>')}
+  ${t('👥 Kinder und Erwachsene gemeinsam', '<p>Im Fragenkatalog bei Schwierigkeit <b>👥 Jeder seine Stufe</b> wählen. Jeder Spieler bekommt dann pro Runde eine Frage zum <b>selben Thema</b>, aber in <b>seiner Stufe</b> – die, die er beim Beitreten gewählt hat. Auf dem großen Bildschirm stehen alle Fragen der Stufen, die mitspielen, nach der Auflösung mit den richtigen Antworten.</p><p>Wertung „Automatisch“ ist hier <b>nur richtig</b> (1 Punkt pro richtiger Antwort), damit Kinder und Erwachsene die gleiche Chance haben. Wer die Stufe Kinder spielt, bekommt außerdem Vorlesen und freundliche Texte wie im Kindermodus.</p>')}
+  ${t('Vorlesen und Kindermodus', '<p>Auf dem Handy der Spieler liest <b>🔊</b> die Frage und die Antworten vor. Mit <b>Auto an</b> wird jede neue Frage automatisch vorgelesen. Im <b>Kindermodus</b> (Häkchen im Quiz, bei der Katalog-Stufe Kinder automatisch) und für Spieler mit der Stufe 🧒 Kinder ist das automatische Vorlesen von Anfang an eingeschaltet, die Schrift ist größer und falsche Antworten werden freundlich kommentiert.</p>')}
   ${t('Quiz sichern oder weitergeben', '<p>Im Quiz unten <b>Exportieren</b> speichert eine Datei. Mit <b>Importieren</b> (in der Quiz-Liste) lädst du sie auf einem anderen Gerät.</p>')}
   ${t('🎨 Montagsmaler', '<p>Startseite → <b>Montagsmaler</b>: Schwierigkeit der Begriffe, Zeit und Anzahl der Runden wählen, dann <b>Raum öffnen</b>. Im Raum wählst du <b>Jeder gegen jeden</b> oder <b>2 Teams</b> (zufällig eingeteilt, mit ⇄ kannst du Spieler tauschen).</p><p>Wer dran ist, bekommt 3 Wörter zur Auswahl und zeichnet auf dem Handy. Alle anderen sehen das Bild live und tippen ihre Tipps ein – kleine Tippfehler sind erlaubt. Nach der halben Zeit wird ein Buchstabe verraten.</p><p><b>Punkte (jeder gegen jeden):</b> Rater 1000 − 500 × (Zeit ÷ Zeitlimit), Zeichner bis zu 800 Punkte, je nachdem wie viele es erraten. <b>Teams:</b> Die Teams zeichnen abwechselnd, nur das eigene Team rät. Wer zuerst richtig rät, holt die Punkte fürs Team, dann ist die Runde vorbei.</p>')}
   ${t('🚢 Schiffe versenken', '<p><b>Alle gegen die Flotte:</b> Die App versteckt eine Flotte. Jede Runde schießen alle gleichzeitig auf ein Feld. Treffer = 100 Punkte, wer ein Schiff versenkt, bekommt 200 extra. Das Spiel endet, wenn alle Schiffe versenkt sind.</p><p><b>Duell</b> (nur mit genau 2 Spielern): Jeder setzt seine Schiffe auf dem eigenen Handy (oder 🎲 zufällig), dann wird abwechselnd geschossen. Bei einem Treffer darf man nochmal. Schiffe dürfen sich nicht berühren. Wer nicht rechtzeitig schießt, für den schießt die App zufällig.</p>')}
@@ -1611,9 +1687,12 @@ const ACT = {
   catStart: () => { const q = catBuild(CATSEL); if (!q) return toast('Keine passenden Fragen.'); q.id = 'q' + rid(); q.updated = Date.now(); QUIZZES.unshift(q); saveQuizzes(); ACT.hostStart({ dataset: { id: q.id } }); },
   catMake: () => { const q = catBuild(CATSEL); if (!q) return toast('Keine passenden Fragen.'); q.id = 'q' + rid(); q.updated = Date.now(); QUIZZES.unshift(q); saveQuizzes(); EDIT = q; go('edit'); toast('Quiz mit ' + q.qs.length + ' Fragen erstellt.'); },
   catRedo: () => { const q = catBuild(EDIT.gen); if (!q) return; Object.assign(EDIT, { qs: q.qs }); editChanged(true); toast('Neue Fragen gemischt.'); },
-  speakQ: () => { if (P && P.pub && P.pub.q) speak(qSpeech(P.pub.q)); },
+  speakQ: () => { if (P && P.pub && P.pub.q) speak(qSpeech(pqFor(P.pub.q, myLv()))); },
   speakHost: () => { if (H) speak(qSpeech(H.quiz.qs[H.i])); },
-  ttsAuto: () => { const now = ttsAuto(P && P.pub && P.pub.kids); lsSet('mygame-tts-auto', !now); if (!now && P && P.pub && P.pub.q) speak(qSpeech(P.pub.q)); else if (TTS.ok) speechSynthesis.cancel(); render(); },
+  jLv: el => { lsSet('mygame-lv', el.dataset.l); document.querySelectorAll('[data-act=jLv]').forEach(b => b.classList.toggle('on', b === el)); },
+  pLv: el => { lsSet('mygame-lv', el.dataset.l); if (P) DB.set('players/' + P.code + '/' + DB.uid + '/lv', el.dataset.l).catch(e => toast(errMsg(e))); },
+  qDelL: el => { const q = findQuiz(el.dataset.id); QUIZZES = QUIZZES.filter(x => x.id !== el.dataset.id); saveQuizzes(); render(); toast('„' + ((q && q.title) || 'Ohne Titel') + '“ gelöscht.'); },
+  ttsAuto: () => { const now = ttsAuto(kidsP(P && P.pub)); lsSet('mygame-tts-auto', !now); if (!now && P && P.pub && P.pub.q) speak(qSpeech(pqFor(P.pub.q, myLv()))); else if (TTS.ok) speechSynthesis.cancel(); render(); },
   homeJoin: () => { const c = document.getElementById('hcode').value.replace(/\D/g, ''); go('join', { code: c }); },
   join: () => ttsUnlock() || doJoin(document.getElementById('jcode').value, document.getElementById('jname').value),
   playResume: () => { ttsUnlock(); const s = lsGet(K_PLAYER, null); if (s) DB.init().then(() => startPlayer(s.code, s.name)).catch(e => toast(errMsg(e))); },
@@ -1806,7 +1885,7 @@ setInterval(tick, 250);
   }
   go('home');
 })();
-if (TESTHOOK) window.__MG = { DB, get H() { return H; }, get P() { return P; }, scoreQuestion, totals, speedPts, LOCAL, G: { gNorm, gMatch, gFleetOk, gRandFleet, gApplyShot } };
+if (TESTHOOK) window.__MG = { DB, get H() { return H; }, get P() { return P; }, get EDIT() { return EDIT; }, scoreQuestion, totals, speedPts, LOCAL, G: { gNorm, gMatch, gFleetOk, gRandFleet, gApplyShot } };
 </script>
 <script>if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__mgr){window.__mgr=1;location.reload();}});window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>

@@ -315,7 +315,7 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <script src="lib/rad.js"></script>
 <script>
 'use strict';
-var VERSION = '1.3.2', VERSION_DATE = '24.12.2026';
+var VERSION = '1.4.0', VERSION_DATE = '26.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -323,12 +323,13 @@ var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain"
    ========================================================= */
 const QS = new URLSearchParams(location.search);
 const TESTHOOK = location.hash === '#mg-test';
-const LOCAL = !FB_CONFIG || QS.has('local');
+const SOLO = QS.has('solo');   // Allein gegen den Computer: alles nur auf diesem Gerät, ohne Internet
+const LOCAL = !FB_CONFIG || QS.has('local') || SOLO;
 const app = document.getElementById('app');
 const COLORS = ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
 const LET = 'ABCDEF';
 const LIMITS = [0, 10, 15, 20, 30, 45, 60, 90, 120];
-const K_QUIZ = 'mygame-quizze-v1', K_HOST = 'mygame-host-v1', K_NAME = 'mygame-name';
+const K_QUIZ = 'mygame-quizze-v1', K_HOST = 'mygame-host-v1' + (SOLO ? '-solo' : ''), K_NAME = 'mygame-name';
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rid = (n = 8) => { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(n)); for (const x of r) s += a[x % a.length]; return s; };
@@ -358,7 +359,7 @@ function errMsg(e) {
    Datenbank: Firebase oder lokaler Testmodus
    ========================================================= */
 function localDB() {
-  const KEY = 'mygame-localdb';
+  const KEY = 'mygame-localdb' + (SOLO ? '-solo' : '');
   let uid = sessionStorage.getItem('mygame-local-uid');
   if (!uid) { uid = 'u' + rid(12); sessionStorage.setItem('mygame-local-uid', uid); }
   const subs = new Set();
@@ -453,7 +454,11 @@ const DB = LOCAL ? localDB() : fbDB();
 // Im Testmodus spielt jeder Tab als eigener Spieler: Spielerdaten pro Tab getrennt
 const K_PLAYER = 'mygame-player-v1' + (DB.local ? '-' + DB.uid : '');
 const kMy = code => 'mygame-my-' + code + (DB.local ? '-' + DB.uid : '');
-if (LOCAL) {
+if (SOLO) {
+  const b = document.getElementById('localbar');
+  b.hidden = false;
+  b.innerHTML = '🤖 Allein gegen den Computer – ohne Internet, nur auf diesem Gerät. <a href="' + location.pathname + '" style="color:inherit;font-weight:800">Zum normalen Modus</a>';
+} else if (LOCAL) {
   const b = document.getElementById('localbar');
   b.hidden = false;
   b.textContent = FB_CONFIG ? 'Testmodus (?local=1): nur auf diesem Gerät, mehrere Tabs spielen miteinander.' : 'Testmodus: Online noch nicht eingerichtet – mehrere Tabs auf diesem Gerät spielen miteinander.';
@@ -686,6 +691,7 @@ const topbar = (title, back = 'home') => `<div class="topbar"><button class="bac
    ========================================================= */
 const LOGO = `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="lgbg" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#4a2196"/><stop offset=".55" stop-color="#1c0b42"/><stop offset="1" stop-color="#12072b"/></radialGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgbg)"/><rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="#f5c542" stroke-width="2.2"/><rect x="12" y="14" width="18" height="16" rx="5" fill="#ff7a8a"/><rect x="34" y="14" width="18" height="16" rx="5" fill="#7ab8ff"/><rect x="12" y="34" width="18" height="16" rx="5" fill="#f5c542"/><rect x="34" y="34" width="18" height="16" rx="5" fill="#8be0a4"/><path d="M38 41l4 4 7-8" stroke="#140834" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function vHome() {
+  if (SOLO) return vSoloHome();
   const hs = lsGet(K_HOST, null), ps = lsGet(K_PLAYER, null);
   return `
   <div class="brand">${LOGO}<b>MyGame</b></div>
@@ -710,8 +716,57 @@ function vHome() {
     <button class="tile" data-act="qNewKind" data-k="word"><span class="ico">☁️</span><b>Wortwolke</b><span class="mute small">Alle schicken Wörter – häufige Antworten werden groß. Ideal für Umfragen und Ideen</span></button>
     <button class="tile" data-act="qNewKind" data-k="order"><span class="ico">↕️</span><b>Reihenfolge</b><span class="mute small">Begriffe in die richtige Reihenfolge bringen – auch im Fragenkatalog</span></button>
   </div>
+  <h2 style="margin-top:22px">Allein spielen</h2>
+  <div class="tiles"><button class="tile" data-act="soloGo"><span class="ico">🤖</span><b>Gegen den Computer</b><span class="mute small">Quiz, 1×1, Dreh &amp; Rate und Schiffe versenken allein auf einem Gerät – auch ohne Internet</span></button></div>
   <div class="row" style="margin-top:18px"><button class="btn" data-act="go" data-v="help">📖 Anleitung</button><button class="btn" data-act="go" data-v="settings">⚙ Einstellungen</button></div>`;
 }
+
+/* Allein gegen den Computer */
+const SOLO_LV = [['l', '🙂 Leicht'], ['m', '🤔 Mittel'], ['s', '🧠 Stark']];
+const SOLO_NAMES = ['Robo', 'Pixel', 'Chip'];
+const soloSet = () => Object.assign({ n: 1, lv: 'm' }, lsGet('mygame-solo', {}));
+function vSoloHome() {
+  const hs = lsGet(K_HOST, null), st = soloSet();
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${st[k] === v ? 'on' : ''}" data-act="soloOpt" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  return `
+  <div class="brand">${LOGO}<b>MyGame</b></div>
+  <h1 style="margin-top:4px">🤖 Allein gegen den Computer</h1>
+  ${hs ? `<div class="card"><b>Laufendes Spiel:</b> ${esc(hTitle(hs))}
+    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="hostResume">Fortsetzen</button><button class="btn bad" data-act="hostClose" data-arm>Spiel beenden</button></div></div>` : ''}
+  <div class="card">
+    <label class="lbl" for="sname">Dein Name</label>
+    <input id="sname" maxlength="24" autocomplete="nickname" placeholder="z. B. Lena" value="${esc(lsGet(K_NAME, ''))}">
+    <label class="lbl">Deine Stufe (für Fragen nach Stufe)</label>
+    ${lvSeg('jLv', lsGet('mygame-lv', 'm'))}
+    <label class="lbl">Computer-Gegner</label>
+    ${seg('n', [[1, '🤖 1'], [2, '🤖🤖 2'], [3, '🤖🤖🤖 3']])}
+    <label class="lbl">So gut spielt der Computer</label>
+    ${seg('lv', SOLO_LV)}
+    <p class="hint">Bei Schiffe versenken gegen 1 Computer spielt ihr ein Duell, bei mehreren schießen alle auf eine Flotte.</p>
+  </div>
+  <h2 style="margin-top:22px">Spiel wählen</h2>
+  <div class="tiles">
+    <button class="tile" data-act="go" data-v="quizzes"><span class="ico">❓</span><b>Quiz</b><span class="mute small">Fragen aus 11 Themen oder deine eigenen Quizze</span></button>
+    <button class="tile" data-act="go" data-v="math"><span class="ico">✖️</span><b>1×1</b><span class="mute small">Wer rechnet schneller – du oder der Computer?</span></button>
+    <button class="tile" data-act="gSetup" data-t="wheel"><span class="ico">🎡</span><b>Dreh &amp; Rate</b><span class="mute small">Rad drehen, Buchstaben raten, Begriff lösen</span></button>
+    <button class="tile" data-act="gSetup" data-t="ships"><span class="ico">🚢</span><b>Schiffe versenken</b><span class="mute small">Duell gegen den Computer oder alle gegen eine Flotte</span></button>
+  </div>
+  <p class="hint">🎨 Montagsmaler und ☁️ Wortwolke brauchen echte Mitspieler – dafür in den normalen Modus wechseln.</p>
+  <div class="row" style="margin-top:18px"><button class="btn" data-act="soloExit">← Zum normalen Modus</button><button class="btn" data-act="go" data-v="help">📖 Anleitung</button><button class="btn" data-act="go" data-v="settings">⚙ Einstellungen</button></div>`;
+}
+/* Nach dem Öffnen eines Raums im Allein-Modus: Computer-Gegner dazu, selbst beitreten */
+async function soloInit() {
+  if (!SOLO || !H || H.phase !== 'lobby' || H.solo) return;
+  const st = soloSet(), n = Math.max(1, Math.min(3, +st.n || 1));
+  H.solo = { n, lv: st.lv }; saveHost();
+  const up = {};
+  SOLO_NAMES.slice(0, n).forEach((nm, i) => { up['players/' + H.code + '/cpu' + i] = { n: '🤖 ' + nm, j: Date.now() + i, on: true, bot: true, cpu: true, lv: st.lv === 's' ? 's' : st.lv === 'l' ? 'l' : 'm' }; });
+  await DB.update('', up);
+  await doJoin(H.code, (lsGet(K_NAME, '') || '').trim() || 'Ich');
+}
+/* Wie gut die Computer-Spieler sind (Trefferquote) und wie schnell (Faktor für die Bedenkzeit) */
+const botSkill = () => (H && H.solo ? ({ l: .45, m: .68, s: .88 })[H.solo.lv] : .6) || .6;
+const botSpeed = () => (H && H.solo ? ({ l: 1.4, m: 1, s: .6 })[H.solo.lv] : 1) || 1;
 
 /* =========================================================
    Spieler: Beitreten
@@ -1367,6 +1422,7 @@ function hostOpen() {
   if (H.game) gHostOpen(); else if (H.phase === 'q') subAnswers();
   requestWake();
   go('host');
+  if (SOLO) soloInit();
 }
 function subAnswers() {
   if (ansOff) ansOff();
@@ -1449,6 +1505,7 @@ async function hostBoard() {
   render();
 }
 async function hostNext() {
+  if (!H || (H.phase !== 'reveal' && H.phase !== 'board')) return;   // doppeltes Tippen überspringt keine Frage
   if (H.i + 1 < H.quiz.qs.length) return hostQuestion(H.i + 1);
   H.phase = 'end'; saveHost();
   try { await DB.update('rooms/' + H.code + '/pub', { phase: 'end', board: buildBoard(null), q: null, res: null }); } catch (e) { toast(errMsg(e)); }
@@ -1484,7 +1541,7 @@ function hostBar() {
   else if (H.phase === 'q') btns.push(b('hostReveal', 'Auflösen', 1));
   else if (H.phase === 'reveal' || H.phase === 'board') btns.push(b('hostNext', H.i + 1 >= H.quiz.qs.length ? 'Endergebnis 🏁' : 'Nächste Frage ▶', 1));
   else if (H.phase === 'end') btns.push(b('hostRestart', 'Nochmal'), b('hostEnd', 'Raum schließen', 1));
-  return `<div class="hbar"><span class="badge">${esc(P.name)}</span><span class="mute small">🛠 Code ${fmtCode(H.code)} · 👥 <span id="hPl3">${n}</span></span><div class="grow"></div>${btns.join('')}<button class="btn sm" data-act="toHost">🛠 Leitung</button></div>`;
+  return `<div class="hbar"><span class="badge">${esc(P.name)}</span><span class="mute small">${SOLO ? '🤖' : '🛠 Code ' + fmtCode(H.code) + ' ·'} 👥 <span id="hPl3">${n}</span></span><div class="grow"></div>${btns.join('')}<button class="btn sm" data-act="toHost">🛠 Leitung</button></div>`;
 }
 function hostTop() {
   return `<div class="hostbar"><button class="back" data-act="hostHome">← Startseite</button><div class="grow"></div>
@@ -1509,7 +1566,7 @@ function vHost() {
   if (H.phase === 'lobby') {
     const ids = Object.keys(H.players);
     return top + hostInvite(qz.title) + `
-      <div class="card"><div class="row between"><h2 style="margin:0">Spieler (${ids.length})</h2>${DB.local ? '<button class="btn sm" data-act="addBots">+3 Test-Spieler</button>' : ''}</div>
+      <div class="card"><div class="row between"><h2 style="margin:0">Spieler (${ids.length})</h2>${DB.local && !SOLO ? '<button class="btn sm" data-act="addBots">+3 Test-Spieler</button>' : ''}</div>
       <div class="pchips" style="margin-top:10px">${ids.length ? ids.map(u => `<span class="pchip ${H.players[u].on ? '' : 'off'}">${lvIco(H.players[u].lv)} ${esc(H.players[u].n)}<button data-act="kick" data-u="${esc(u)}" title="Entfernen" aria-label="${esc(H.players[u].n)} entfernen">✕</button></span>`).join('') : '<span class="mute">Warte auf Spieler …</span>'}</div></div>
       <div class="row end"><button class="btn pri big" data-act="hostGo" ${ids.length ? '' : 'disabled'}>Spiel starten ▶</button></div>
       ${ids.length ? '' : '<p class="hint" style="text-align:right">Sobald jemand beigetreten ist, kannst du starten.</p>'}`;
@@ -1617,16 +1674,17 @@ function runBots() {
       if (!H || H.phase !== 'q' || H.i !== i) return;
       const q = qFor(Q0, lvOf(u));
       let a;
-      if (q.k === 'est') { const v = parseNum(q.v); a = Math.round(v * (0.6 + Math.random() * 0.8)); }
-      else if (q.k === 'num') { const v = parseNum(q.v); a = Math.random() < .75 ? v : v + (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3)); }
+      const sk = botSkill();
+      if (q.k === 'est') { const v = parseNum(q.v), sp = 0.9 * (1 - sk) + 0.1; a = Math.round(v * (1 - sp + Math.random() * 2 * sp)); }
+      else if (q.k === 'num') { const v = parseNum(q.v); a = Math.random() < Math.min(.97, sk + .1) ? v : v + (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3)); }
       else if (q.k === 'word') { const w = ['Pizza', 'Sonne', 'Urlaub', 'Familie', 'Spaß', 'Freunde', 'Schnee']; a = shuffle(w).slice(0, 1 + Math.floor(Math.random() * Math.min(3, +q.n || 1))); if (Math.random() < .5) a[0] = 'Pizza'; }
-      else if (q.k === 'order') { const pm = H.perm[i], n = q.o.length; a = q.o.map((_, k) => pm.indexOf(k)); if (Math.random() < .4) a = shuffle(a); void n; }
+      else if (q.k === 'order') { const pm = H.perm[i], n = q.o.length; a = q.o.map((_, k) => pm.indexOf(k)); if (Math.random() > sk) a = shuffle(a); void n; }
       else {
         const ok = q.o.map((o, k) => o.ok ? k : -1).filter(k => k >= 0);
-        if (ok.length && Math.random() < 0.6) a = ok; else a = [Math.floor(Math.random() * q.o.length)];
+        if (ok.length && Math.random() < sk) a = ok; else { const wr = q.o.map((o, k) => o.ok ? -1 : k).filter(k => k >= 0); a = [wr.length ? wr[Math.floor(Math.random() * wr.length)] : Math.floor(Math.random() * q.o.length)]; }
       }
       DB.set('answers/' + H.code + '/' + i + '/' + u, { a, t: Date.now() });
-    }, (H.quiz.intro != null ? +H.quiz.intro : INTRO_MS) + 800 + Math.random() * Math.min(lim * 0.6, 8000)));
+    }, (H.quiz.intro != null ? +H.quiz.intro : INTRO_MS) + (800 + Math.random() * Math.min(lim * 0.6, 8000)) * botSpeed()));
   });
 }
 
@@ -1655,6 +1713,7 @@ function vHelp() {
   ${t('🚢 Schiffe versenken', '<p><b>Alle gegen die Flotte:</b> Die App versteckt eine Flotte. Jede Runde schießen alle gleichzeitig auf ein Feld. Treffer = 100 Punkte, wer ein Schiff versenkt, bekommt 200 extra. Das Spiel endet, wenn alle Schiffe versenkt sind.</p><p><b>Duell</b> (nur mit genau 2 Spielern): Jeder setzt seine Schiffe auf dem eigenen Handy (oder 🎲 zufällig), dann wird abwechselnd geschossen. Bei einem Treffer darf man nochmal. Schiffe dürfen sich nicht berühren. Wer nicht rechtzeitig schießt, für den schießt die App zufällig.</p>')}
   ${t('✖️ 1×1', '<p>Startseite → <b>1×1</b>: Zahlenraum (Standard 1–10), Rechenart (Mal, Geteilt oder gemischt), Anzahl der Aufgaben und Zeit wählen, dann <b>Raum öffnen</b>. Alle rechnen gleichzeitig und tippen das Ergebnis auf dem großen Ziffernblock (am PC auch mit der Tastatur). Punkte wie beim Quiz: richtig = 500–1000 je nach Tempo, im Kindermodus 1 Punkt pro richtiger Aufgabe.</p>')}
   ${t('🎡 Dreh &amp; Rate', '<p>Rätsel für Kinder (einzelne Wörter), normale Rätsel (Sprichwörter, Redewendungen …) oder <b>👥 Nach Stufe der Spieler</b>: Das Rätsel einer Runde richtet sich nach der Stufe dessen, der die Runde beginnt.</p><p>Ein Begriff ist verdeckt. Wer dran ist, <b>dreht das Rad</b> und nennt einen Mitlaut: jeder Treffer bringt den Feldwert (3 × „N“ bei 500 = 1500 Rundenpunkte) und man ist nochmal dran. Ist der Buchstabe nicht dabei, ist der Nächste dran. <b>Vokale</b> kosten 300 Rundenpunkte (wenn alle Mitlaute aufgedeckt sind, gratis).</p><p>Wer <b>richtig löst</b>, bekommt 500 Bonus. Was mit den Rundenpunkten passiert, stellst du beim Raum-Öffnen ein: <b>Nur wer löst</b> bekommt seine Rundenpunkte aufs Konto, die anderen verlieren sie (wie in der Fernsehshow) – oder <b>alle behalten ihre Punkte</b> (freundlicher, z. B. für Kinder). <b>PLEITE</b> nimmt die Rundenpunkte, <b>AUSSETZEN</b> gibt den Zug weiter. Wer die Zeit verstreichen lässt, ist auch nicht mehr dran.</p>')}
+  ${t('🤖 Allein gegen den Computer', '<p>Auf der Startseite unten <b>🤖 Gegen den Computer</b> antippen. Namen eingeben, 1–3 Computer-Gegner und ihre Stärke (Leicht, Mittel, Stark) wählen, dann ein Spiel aussuchen: Quiz, 1×1, Dreh &amp; Rate oder Schiffe versenken. Du bist sofort mit den Computer-Gegnern im Raum und startest mit <b>Spiel starten ▶</b>. Alles läuft nur auf deinem Gerät und funktioniert auch ohne Internet. Bei Schiffe versenken gegen 1 Computer gibt es ein Duell. Montagsmaler und Wortwolke brauchen echte Mitspieler.</p>')}
   ${t('🎮 Als Spielleiter selbst mitspielen', '<p>Im Raum oben auf <b>🎮 Selbst mitspielen</b> tippen und deinen Namen eingeben. Du bekommst dein eigenes Spielfeld wie alle anderen; oben bleibt eine Leiste mit den wichtigsten Spielleiter-Knöpfen (Starten, Auflösen, Weiter …). Mit <b>🛠 Leitung</b> wechselst du zur vollen Spielleiter-Ansicht und mit <b>🎮 Mein Spielfeld</b> zurück.</p><p>Damit es fair bleibt: Beim Fragenkatalog <b>Erstellen &amp; sofort starten – ohne Vorschau</b> wählen, dann siehst du die Lösungen vorher nicht. Beim Montagsmaler und bei Schiffe versenken zeigt die Spielleiter-Ansicht weder das Wort noch die Schiffe.</p>')}
   ${t('Grenzen', '<p>Bis zu ca. 90 Spieler gleichzeitig. Ein Spiel bleibt erhalten, bis der Spielleiter „Raum schließen“ tippt.</p>')}
   </div>`;
@@ -1775,6 +1834,9 @@ const ACT = {
   copyLink: () => copyText(joinUrl(H.code), 'Link kopiert.'),
   toHost: () => go('host'),
   toPlay: () => { if (hostPlays()) go('play'); },
+  soloGo: () => { location.href = location.pathname + '?solo=1'; },
+  soloExit: () => { location.href = location.pathname; },
+  soloOpt: el => { const st = soloSet(); st[el.dataset.k] = el.dataset.k === 'n' ? +el.dataset.v : el.dataset.v; lsSet('mygame-solo', st); render(); },
   hostJoin: () => {
     const name = (prompt('Dein Name zum Mitspielen:', lsGet(K_NAME, '')) || '').trim();
     if (name) doJoin(H.code, name);
@@ -1844,6 +1906,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'qFile' && el.files && el.files[0]) { el.files[0].text().then(importQuizText); return; }
+  if (el.id === 'sname') { lsSet(K_NAME, el.value.trim().slice(0, 24)); return; }
   if (el.dataset.cf) { const k = el.dataset.cf; CATSEL[k] = el.type === 'checkbox' ? el.checked : (el.dataset.str ? el.value : +el.value); saveCatSel(); render(); }
 });
 
@@ -1877,7 +1940,7 @@ setInterval(tick, 250);
 (function startup() {
   const c = (QS.get('c') || '').replace(/\D/g, '');
   if (c) {
-    history.replaceState(null, '', location.pathname + (QS.has('local') ? '?local=1' : ''));
+    history.replaceState(null, '', location.pathname + (SOLO ? '?solo=1' : QS.has('local') ? '?local=1' : '') + location.hash);
     const ps = lsGet(K_PLAYER, null);
     if (ps && ps.code === c) { DB.init().then(() => startPlayer(ps.code, ps.name)).catch(() => go('join', { code: c })); return; }
     go('join', { code: c });

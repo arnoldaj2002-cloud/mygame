@@ -63,7 +63,11 @@ label.lbl{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 4px}
 #netbar{background:var(--bad);color:#fff;font-size:.9rem;padding:6px 12px;text-align:center}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1b29;color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:50;max-width:92vw;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
+.mgdlg{position:fixed;inset:0;background:rgba(10,8,24,.72);z-index:60;display:flex;align-items:center;justify-content:center;padding:18px}
+.mgdlg>div{background:var(--card,#221d3a);color:var(--ink);border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.4);text-align:center}
+.mgdlg h3{margin:0 0 8px}.mgdlg .btn{width:100%;margin-top:10px}.mgdlg .btn.small{font-size:.9rem;padding:8px 12px;width:auto;margin-top:16px}
 footer{text-align:center;color:var(--mute);font-size:.8rem;margin:26px 0 10px}
+footer span{cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;padding:6px}
 /* Start */
 .brand{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
 .brand svg{width:52px;height:52px;flex:none}
@@ -315,7 +319,7 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <script src="lib/rad.js"></script>
 <script>
 'use strict';
-var VERSION = '1.4.1', VERSION_DATE = '26.12.2026';
+var VERSION = '1.4.4', VERSION_DATE = '28.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -665,12 +669,13 @@ function go(v, arg) {
   window.scrollTo(0, 0);
 }
 function render() {
-  const f = ({ home: vHome, join: vJoin, play: vPlay, quizzes: vQuizzes, edit: vEdit, host: vHost, help: vHelp, cat: vCat, catpick: vCatPick, math: vMath, settings: vSettings, gsetup: vGSetup })[VIEW] || vHome;
+  const f = ({ home: vHome, join: vJoin, play: vPlay, quizzes: vQuizzes, edit: vEdit, host: vHost, help: vHelp, cat: vCat, catpick: vCatPick, math: vMath, settings: vSettings, gsetup: vGSetup, log: vLog })[VIEW] || vHome;
   app.className = (VIEW === 'host') ? 'wide' : '';
   applyTheme(VIEW === 'play' && P && P.pub && P.pub.theme ? P.pub.theme : myTheme());
   const ae = document.activeElement;
   const keep = ae && ae.id && ae.tagName === 'INPUT' && app.contains(ae) ? { id: ae.id, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd } : null;
-  app.innerHTML = f() + `<footer>MyGame ${VERSION} · ${VERSION_DATE}</footer>`;
+  app.innerHTML = f() + `<footer><span data-act="verTap">MyGame ${VERSION} · ${VERSION_DATE}</span></footer>`;
+  guardHistory();
   if (keep) { const n = document.getElementById(keep.id); if (n && !n.value) { n.value = keep.v; n.focus(); try { n.setSelectionRange(keep.a, keep.b); } catch (e) {} } }
   afterRender();
 }
@@ -699,7 +704,7 @@ function vHome() {
   ${hs ? `<div class="card"><b>Laufendes Spiel als Spielleiter:</b> ${esc(hTitle(hs))} · Code ${fmtCode(hs.code)}
     <div class="row" style="margin-top:8px"><button class="btn pri" data-act="hostResume">Fortsetzen</button><button class="btn bad" data-act="hostClose" data-arm>Spiel schließen</button></div></div>` : ''}
   ${ps ? `<div class="card"><b>Du spielst mit:</b> ${esc(ps.name)} · Code ${fmtCode(ps.code)}
-    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="playResume">Zurück ins Spiel</button><button class="btn" data-act="playLeave">Verlassen</button></div></div>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="playResume">Zurück ins Spiel</button><button class="btn" data-act="playLeaveHome">Verlassen</button></div></div>` : ''}
   <div class="card">
     <h2>Mitspielen</h2>
     <label class="lbl" for="hcode">Code vom Spielleiter</label>
@@ -711,7 +716,7 @@ function vHome() {
     <button class="tile" data-act="go" data-v="quizzes"><span class="ico">❓</span><b>Quiz</b><span class="mute small">Fertige Fragen aus 11 Themen inkl. Englisch-Vokabeln (auch für Kinder) oder eigene Fragen</span></button>
     <button class="tile" data-act="gSetup" data-t="draw"><span class="ico">🎨</span><b>Montagsmaler</b><span class="mute small">Einer zeichnet, alle raten – jeder gegen jeden oder in 2 Teams</span></button>
     <button class="tile" data-act="gSetup" data-t="ships"><span class="ico">🚢</span><b>Schiffe versenken</b><span class="mute small">Alle gegen die Flotte oder Duell zu zweit</span></button>
-    <button class="tile" data-act="go" data-v="math"><span class="ico">✖️</span><b>1×1</b><span class="mute small">Wer rechnet am schnellsten? Zahlenraum einstellbar – ideal für Kinder</span></button>
+    <button class="tile" data-act="go" data-v="math"><span class="ico">✖️</span><b>1×1</b><span class="mute small">Wer rechnet am schnellsten? Mal, Geteilt, Plus und Minus, Zahlenraum einstellbar – ideal für Kinder</span></button>
     <button class="tile" data-act="gSetup" data-t="wheel"><span class="ico">🎡</span><b>Dreh &amp; Rate</b><span class="mute small">Rad drehen, Buchstaben raten, Begriff lösen – reihum gegeneinander</span></button>
     <button class="tile" data-act="qNewKind" data-k="word"><span class="ico">☁️</span><b>Wortwolke</b><span class="mute small">Alle schicken Wörter – häufige Antworten werden groß. Ideal für Umfragen und Ideen</span></button>
     <button class="tile" data-act="qNewKind" data-k="order"><span class="ico">↕️</span><b>Reihenfolge</b><span class="mute small">Begriffe in die richtige Reihenfolge bringen – auch im Fragenkatalog</span></button>
@@ -805,7 +810,7 @@ async function doJoin(code, name) {
     try { await DB.set('players/' + code + '/' + DB.uid, me); }
     catch (e) { if (!/permission/i.test(String((e && (e.code || e.message)) || e))) throw e; delete me.lv; await DB.set('players/' + code + '/' + DB.uid, me); }
     lsSet(K_NAME, name);
-    lsSet(K_PLAYER, { code, name });
+    lsSet(K_PLAYER, { code, name, ts: Date.now() });
     startPlayer(code, name);
   } catch (e) { if (btn) btn.disabled = false; err(errMsg(e)); }
 }
@@ -1170,25 +1175,39 @@ function cpBuild() {
    1×1 – Kopfrechnen
    ========================================================= */
 const mathSet = () => Object.assign({ max: 10, n: 20, lim: 10, easy: true, kids: false, op: 1 }, lsGet('mygame-math', {}));
+const MATH_OPS = [['mul', '× Mal', '1×1'], ['div', ': Geteilt', 'Geteilt'], ['add', '+ Plus', 'Plus'], ['sub', '− Minus', 'Minus']];
+function mathOps(s) {
+  const o = Array.isArray(s.ops) ? s.ops.filter(k => MATH_OPS.some(x => x[0] === k)) : s.op === 3 ? ['div'] : s.op === 2 ? ['mul', 'div'] : ['mul'];
+  return o.length ? MATH_OPS.map(x => x[0]).filter(k => o.includes(k)) : ['mul'];
+}
 function mathQuiz(s) {
-  const lo = s.easy ? 2 : 1, hi = Math.max(lo + 1, s.max), all = [];
-  for (let a = lo; a <= hi; a++) for (let b = lo; b <= hi; b++) { if (s.easy && (a === 10 || b === 10)) continue; all.push([a, b]); }
-  let pool = shuffle(all), qs = [];
-  while (qs.length < s.n) { if (!pool.length) pool = shuffle(all); const [a, b] = pool.pop(); qs.push([a, b]); }
-  qs = qs.map(([a, b]) => {
-    const div = s.op === 3 || (s.op === 2 && Math.random() < .5);
-    return div ? { id: rid(), k: 'num', t: (a * b) + ' : ' + a + ' = ?', lim: s.lim, v: b } : { id: rid(), k: 'num', t: a + ' × ' + b + ' = ?', lim: s.lim, v: a * b };
-  });
-  const name = s.op === 3 ? 'Geteilt' : s.op === 2 ? '1×1 + Geteilt' : '1×1';
-  return { id: 'q' + rid(), title: name + ' (1–' + s.max + ')', sc: s.kids ? 'simple' : 'speed', board: true, kids: !!s.kids, intro: 3500, qs, updated: Date.now() };
+  const ops = mathOps(s), lo = s.easy ? 2 : 1, rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const hiMul = Math.max(lo + 1, Math.min(20, s.max)), hiAdd = Math.max(lo + 1, s.max);   // Mal/Geteilt höchstens bis 20
+  const seen = new Set(), qs = [];
+  for (let i = 0; i < s.n; i++) {
+    const op = ops[i % ops.length];   // gleich viele Aufgaben je Rechenart, danach gemischt
+    let a, b, key;
+    for (let tries = 0; tries < 30; tries++) {
+      const hi = op === 'mul' || op === 'div' ? hiMul : hiAdd;
+      a = rnd(lo, hi); b = rnd(lo, hi);
+      if (s.easy && (op === 'mul' || op === 'div') && (a === 10 || b === 10)) continue;
+      key = op + a + '_' + b; if (!seen.has(key)) break;
+    }
+    seen.add(key);
+    const q = op === 'mul' ? [a + ' × ' + b, a * b] : op === 'div' ? [(a * b) + ' : ' + a, b] : op === 'add' ? [a + ' + ' + b, a + b] : [(a + b) + ' − ' + a, b];
+    qs.push({ id: rid(), k: 'num', t: q[0] + ' = ?', lim: s.lim, v: q[1] });
+  }
+  const name = ops.map(k => MATH_OPS.find(x => x[0] === k)[2]).join(' · ');
+  return { id: 'q' + rid(), title: name + ' (1–' + s.max + ')', sc: s.kids ? 'simple' : 'speed', board: true, kids: !!s.kids, intro: 3500, qs: shuffle(qs), updated: Date.now() };
 }
 function vMath() {
   const s = mathSet();
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${s[k] === v ? 'on' : ''}" data-act="mathSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `${topbar('✖️ 1×1 – Kopfrechnen')}<div class="card">
     <p>Alle bekommen gleichzeitig dieselbe Aufgabe und tippen das Ergebnis auf dem Ziffernblock ein. Richtig und schnell = viele Punkte (500–1000), falsch = 0.</p>
-    <label class="lbl">Zahlenraum (beide Zahlen)</label>${seg('max', [[5, '1–5'], [10, '1–10'], [12, '1–12'], [15, '1–15'], [20, '1–20']])}
-    <label class="lbl">Rechenart</label>${seg('op', [[1, '× Mal'], [3, ': Geteilt'], [2, 'Gemischt']])}
+    <label class="lbl">Rechenarten (mehrere möglich – dann gemischt)</label><div class="seg">${MATH_OPS.map(([k, l]) => `<button class="${mathOps(s).includes(k) ? 'on' : ''}" data-act="mathOp" data-k="${k}">${l}</button>`).join('')}</div>
+    <label class="lbl">Zahlenraum (beide Zahlen)</label>${seg('max', [[5, '1–5'], [10, '1–10'], [12, '1–12'], [15, '1–15'], [20, '1–20'], [50, '1–50'], [100, '1–100']])}
+    ${s.max > 20 && mathOps(s).some(k => k === 'mul' || k === 'div') ? '<p class="hint">Mal und Geteilt gehen höchstens bis 20 – Plus und Minus nutzen den ganzen Zahlenraum.</p>' : ''}
     <label class="lbl">Anzahl Aufgaben</label>${seg('n', [[10, '10'], [20, '20'], [30, '30'], [50, '50']])}
     <label class="lbl">Zeit pro Aufgabe</label>${seg('lim', [[5, '5 s'], [10, '10 s'], [15, '15 s'], [20, '20 s'], [30, '30 s']])}
     <label class="lbl">Leichte Aufgaben (mit 1 und 10)</label>${seg('easy', [[true, 'weglassen'], [false, 'mit dabei']])}
@@ -1507,7 +1526,7 @@ async function hostBoard() {
 async function hostNext() {
   if (!H || (H.phase !== 'reveal' && H.phase !== 'board')) return;   // doppeltes Tippen überspringt keine Frage
   if (H.i + 1 < H.quiz.qs.length) return hostQuestion(H.i + 1);
-  H.phase = 'end'; saveHost();
+  H.phase = 'end'; saveHost(); logEnd(buildBoard(null));
   try { await DB.update('rooms/' + H.code + '/pub', { phase: 'end', board: buildBoard(null), q: null, res: null }); } catch (e) { toast(errMsg(e)); }
   render();
 }
@@ -1693,15 +1712,94 @@ let wake = null;
 async function requestWake() { try { if ('wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
 function releaseWake() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && H && (VIEW === 'host' || VIEW === 'play')) requestWake(); });
-addEventListener('beforeunload', e => { if (H && H.phase !== 'lobby' && H.phase !== 'end' && (VIEW === 'host' || VIEW === 'play')) { e.preventDefault(); e.returnValue = ''; } });
+function gameRunning() {
+  if (VIEW === 'host' || (VIEW === 'play' && H)) return !!(H && H.phase !== 'lobby' && H.phase !== 'end');
+  if (VIEW === 'play') return !!(P && !P.closed && !P.kicked && !(P.pub && P.pub.phase === 'end'));
+  return false;
+}
+addEventListener('beforeunload', e => { if (gameRunning()) { e.preventDefault(); e.returnValue = ''; } });
+// Zurück-Taste / Wischgeste am Handy: während eines Spiels nicht einfach rausfliegen
+function guardHistory() { if (gameRunning() && !(history.state && history.state.mg)) { try { history.pushState({ mg: 1 }, '', location.href); } catch (e) {} } }
+addEventListener('popstate', () => {
+  if (!gameRunning()) return;
+  try { history.pushState({ mg: 1 }, '', location.href); } catch (e) {}
+  toast(VIEW === 'host' ? 'Das Spiel läuft noch – zum Beenden die Knöpfe im Spiel benutzen.' : 'Du bist noch im Spiel. Zum Verlassen oben auf „← Verlassen“ tippen.');
+});
+// Eigener Dialog statt confirm(): „Weiterspielen“ ist der große Knopf, „Verlassen“ geht erst nach kurzer Pause
+function askLeave(text, onLeave) {
+  document.querySelectorAll('.mgdlg').forEach(d => d.remove());
+  const d = document.createElement('div'); d.className = 'mgdlg';
+  d.innerHTML = `<div role="dialog" aria-modal="true"><h3>Spiel verlassen?</h3><p class="mute">${esc(text)}</p>
+    <button class="btn pri big" data-k="stay">▶ Weiterspielen</button><button class="btn bad small" data-k="leave" disabled>Verlassen (3)</button></div>`;
+  document.body.appendChild(d);
+  const lb = d.querySelector('[data-k=leave]'); let n = 3;
+  const iv = setInterval(() => { n--; if (n > 0) lb.textContent = 'Verlassen (' + n + ')'; else { clearInterval(iv); lb.disabled = false; lb.textContent = 'Ja, wirklich verlassen'; } }, 1000);
+  const close = () => { clearInterval(iv); d.remove(); };
+  d.addEventListener('click', e => {
+    const k = e.target.closest('[data-k]'); if (!k && e.target !== d) return;
+    e.stopPropagation();
+    if (k && k.dataset.k === 'leave') { if (lb.disabled) return; close(); onLeave(); } else close();
+  });
+}
 
 /* =========================================================
    Anleitung
    ========================================================= */
+
+/* ---------- Verstecktes Spiele-Protokoll (15× auf die Versionsnummer tippen) ---------- */
+const K_LOG = 'mygame-log';
+function logLocal() { return lsGet(K_LOG, {}) || {}; }
+function logPut(id, part) {
+  const all = logLocal(); all[id] = { ...(all[id] || {}), ...part };
+  const ids = Object.keys(all).sort((a, b) => (all[b].t || 0) - (all[a].t || 0));
+  ids.slice(300).forEach(k => delete all[k]);
+  lsSet(K_LOG, all);
+  if (!LOCAL && DB.uid) DB.update('log/' + id, { ...part, o: DB.uid }).catch(e => console.warn('Protokoll', e));
+}
+function logNames() { return Object.values(H.players || {}).map(p => p && p.n).filter(Boolean).slice(0, 40); }
+function logStart() {
+  if (!H) return;
+  H.logId = (SOLO ? 's' : LOCAL ? 'l' : 'f') + H.code + '_' + Date.now();
+  saveHost();
+  logPut(H.logId, { t: Date.now(), g: H.game || 'quiz', ti: String(hTitle(H) || '').slice(0, 80), h: String(lsGet(K_NAME, '') || '').slice(0, 24), m: SOLO ? 'solo' : LOCAL ? 'test' : 'online', p: logNames().map(n => ({ n })) });
+}
+function logEnd(board) {
+  if (!H || !H.logId) return;
+  logPut(H.logId, { e: Date.now(), p: (board || []).slice(0, 40).map(b => ({ n: String(b.n || '?').slice(0, 30), p: +b.p || 0, r: +b.r || 0 })) });
+  H.logId = null; saveHost();
+}
+let LOGV = null, LOGTAP = { n: 0, t: 0 };
+async function logLoad() {
+  LOGV = { list: null, err: '' }; render();
+  const all = { ...logLocal() };
+  if (!LOCAL) {
+    try { await DB.init(); const fb = await DB.get('log'); if (fb) for (const k in fb) all[k] = { ...(all[k] || {}), ...fb[k] }; }
+    catch (e) { LOGV.err = 'Online-Protokoll nicht lesbar (' + errMsg(e) + ') – es werden nur die Spiele dieses Geräts gezeigt.'; }
+  }
+  LOGV.list = Object.entries(all).map(([id, v]) => ({ id, ...v })).filter(v => v.t).sort((a, b) => b.t - a.t);
+  if (VIEW === 'log') render();
+}
+function vLog() {
+  const fmt = t => new Date(t).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const GL = { quiz: '❓ Quiz', draw: '🎨 Montagsmaler', ships: '🚢 Schiffe versenken', wheel: '🎡 Dreh & Rate' };
+  const ML = { solo: '🤖 allein', test: '🧪 Testmodus', online: '🌐 online' };
+  const L = LOGV && LOGV.list;
+  const body = !L ? '<p class="mute">Lade Protokoll …</p>' : !L.length ? '<p class="mute">Noch keine Spiele aufgezeichnet.</p>' : L.map(v => {
+    const dur = v.e ? Math.max(1, Math.round((v.e - v.t) / 60000)) + ' Min.' : 'nicht beendet';
+    const ps = (Array.isArray(v.p) ? v.p : Object.values(v.p || {})).map(p => esc(p.n) + (p.p != null && v.e ? ' <b>' + p.p + '</b>' + (p.r === 1 ? ' 🏆' : '') : '')).join(', ');
+    return `<div class="card logrow"><div class="row between"><b>${esc(v.g === 'quiz' && /^(1×1|Geteilt|Plus|Minus)/.test(v.ti || '') ? '✖️ Rechnen' : GL[v.g] || v.g || '?')}</b><span class="mute small">${fmt(v.t)}</span></div>
+      <div class="small">${esc(v.ti || '')}${v.ti ? ' · ' : ''}${ML[v.m] || ''} · ${dur}${v.h ? ' · Gerät von ' + esc(v.h) : ''}</div>
+      <div class="small" style="margin-top:4px">👥 ${ps || '<span class="mute">keine Spieler</span>'}</div></div>`;
+  }).join('');
+  const n = L ? L.length : 0, done = L ? L.filter(v => v.e).length : 0;
+  return `${topbar('📜 Spiele-Protokoll')}<p class="mute">Alle gestarteten Spiele mit Datum, Uhrzeit, Spielern und Endstand. ${L ? n + (n === 1 ? ' Spiel' : ' Spiele') + ', davon ' + done + ' zu Ende gespielt.' : ''}</p>
+    ${LOGV && LOGV.err ? `<p class="hint">${esc(LOGV.err)}</p>` : ''}
+    <div class="row end"><button class="btn" data-act="logLoad">🔄 Aktualisieren</button></div>${body}`;
+}
 function vHelp() {
   const t = (s, b) => `<details class="help"><summary>${s}</summary><div style="margin-top:8px">${b}</div></details>`;
   return `${topbar('Anleitung')}<div class="card">
-  ${t('Mitspielen', '<p>Öffne den Link, den du bekommen hast, oder gib auf der Startseite den 6-stelligen Code ein. Dann deinen Namen eintippen und deine <b>Stufe</b> wählen (🧒 Kinder, 🙂 Leicht, 🤔 Mittel, 🧠 Schwer) – fertig. Die Fragen erscheinen automatisch auf deinem Handy. Die Stufe sehen alle neben deinem Namen; im Warteraum kannst du sie noch ändern.</p>')}
+  ${t('Mitspielen', '<p>Öffne den Link, den du bekommen hast, oder gib auf der Startseite den 6-stelligen Code ein. Dann deinen Namen eintippen und deine <b>Stufe</b> wählen (🧒 Kinder, 🙂 Leicht, 🤔 Mittel, 🧠 Schwer) – fertig. Die Fragen erscheinen automatisch auf deinem Handy. Die Stufe sehen alle neben deinem Namen; im Warteraum kannst du sie noch ändern.</p><p><b>Aus Versehen raus?</b> Während eines Spiels führt die Zurück-Taste bzw. Wischgeste nicht mehr aus dem Spiel. „← Verlassen“ fragt nach – <b>▶ Weiterspielen</b> ist der große Knopf, „Verlassen“ lässt sich erst nach 3 Sekunden antippen. Wurde die Seite geschlossen oder neu geladen, geht es beim nächsten Öffnen automatisch zurück ins laufende Spiel.</p>')}
   ${t('Ein Quiz erstellen', '<p>Startseite → <b>Quiz</b> → <b>+ Eigenes Quiz</b>. Fragen hinzufügen, Antworten eintragen und die richtige(n) mit <b>richtig</b> markieren.</p><ul><li><b>Eine</b> richtige Antwort: normale Quizfrage</li><li><b>Mehrere</b> richtig: Spieler müssen alle richtigen auswählen</li><li><b>Keine</b> richtig: Umfrage ohne Punkte</li><li><b>Schätzfrage</b>: Spieler geben eine Zahl ein, wer am nächsten dran ist, gewinnt</li><li><b>Reihenfolge</b>: Einträge in der richtigen Reihenfolge eingeben, im Spiel werden sie gemischt; Punkte gibt es nur, wenn alles stimmt</li><li><b>Wortwolke</b>: Jeder schickt 1–3 Wörter, häufige Wörter erscheinen größer (keine Punkte)</li><li><b>Rechenaufgabe</b>: Jeder tippt eine genaue Zahl auf dem Ziffernblock</li></ul><p>Alles wird automatisch auf diesem Gerät gespeichert. In der Quiz-Liste löscht <b>🗑 Löschen</b> (zweimal tippen) ein Quiz.</p>')}
   ${t('Spiel leiten', '<p><b>▶ Starten</b> erzeugt einen Code, einen Link und einen QR-Code. Teile den Link (z. B. per WhatsApp) oder zeige den QR-Code auf einem großen Bildschirm. Wenn alle drin sind: <b>Spiel starten</b>.</p><p>Vor jeder Frage läuft eine kurze Animation mit Countdown – die Antwortzeit startet erst danach. Jede Frage endet, wenn die Zeit abgelaufen ist, alle geantwortet haben oder du <b>Auflösen</b> tippst. Danach Zwischenstand und nächste Frage. Am Ende gibt es ein Siegertreppchen und das Ergebnis als Excel-Datei.</p><p>Lass dein Gerät während des Spiels offen. Wenn du die Seite versehentlich schließt: Startseite → <b>Fortsetzen</b>.</p>')}
   ${t('Punkte', '<p><b>Richtig + schnell:</b> richtige Antwort = 1000 − 500 × (Antwortzeit ÷ Zeitlimit), also 1000 Punkte bei sofortiger Antwort und 500 Punkte in der letzten Sekunde. Ohne Zeitlimit wird mit 30 Sekunden gerechnet. Falsch oder keine Antwort = 0. Bei „mehrere richtig“ zählt es nur, wenn alle richtigen und keine falsche gewählt wurden. Gemessen wird mit der Serveruhr, also für alle gleich fair.</p><p><b>Nur richtig:</b> 1 Punkt pro richtiger Antwort; bei Gleichstand gewinnt, wer insgesamt schneller war.</p><p><b>Schätzfragen:</b> 1000 × (1 − Abstand ÷ richtige Zahl), mindestens 0 – wer 10 % daneben liegt, bekommt 900 Punkte. Bei „Nur richtig“ gibt es 1 Punkt für den/die Nächsten dran.</p><p><b>Umfragen</b> geben keine Punkte. Nach jeder Frage gibt es einen Zwischenstand.</p>')}
@@ -1711,7 +1809,7 @@ function vHelp() {
   ${t('Quiz sichern oder weitergeben', '<p>Im Quiz unten <b>Exportieren</b> speichert eine Datei. Mit <b>Importieren</b> (in der Quiz-Liste) lädst du sie auf einem anderen Gerät.</p>')}
   ${t('🎨 Montagsmaler', '<p>Startseite → <b>Montagsmaler</b>: Schwierigkeit der Begriffe (oder <b>👥 Nach Stufe des Zeichners</b> – jeder bekommt Begriffe passend zu seiner beim Beitreten gewählten Stufe), Zeit und Anzahl der Runden wählen, dann <b>Raum öffnen</b>. Im Raum wählst du <b>Jeder gegen jeden</b> oder <b>2 Teams</b> (zufällig eingeteilt, mit ⇄ kannst du Spieler tauschen).</p><p>Wer dran ist, bekommt 3 Wörter zur Auswahl und zeichnet auf dem Handy. Alle anderen sehen das Bild live und tippen ihre Tipps ein – kleine Tippfehler sind erlaubt. Nach der halben Zeit wird ein Buchstabe verraten.</p><p><b>Reihenfolge (jeder gegen jeden):</b> Jeder zeichnet gleich oft, in einer festen Reihenfolge. Ist jemand gerade offline (z. B. Handy-Display aus), kommt er später dran, sobald er wieder da ist. Wer erst nach dem Start beitritt, wird hinten angehängt; die Rundenzahl passt sich an. Doppeltes Tippen auf <b>Nächste Runde</b> überspringt niemanden.</p><p><b>Punkte (jeder gegen jeden):</b> Rater 1000 − 500 × (Zeit ÷ Zeitlimit), Zeichner bis zu 800 Punkte, je nachdem wie viele es erraten. <b>Teams:</b> Die Teams zeichnen abwechselnd, nur das eigene Team rät. Wer zuerst richtig rät, holt die Punkte fürs Team, dann ist die Runde vorbei.</p>')}
   ${t('🚢 Schiffe versenken', '<p><b>Alle gegen die Flotte:</b> Die App versteckt eine Flotte. Jede Runde schießen alle gleichzeitig auf ein Feld. Treffer = 100 Punkte, wer ein Schiff versenkt, bekommt 200 extra. Das Spiel endet, wenn alle Schiffe versenkt sind.</p><p><b>Duell</b> (nur mit genau 2 Spielern): Jeder setzt seine Schiffe auf dem eigenen Handy (oder 🎲 zufällig), dann wird abwechselnd geschossen. Bei einem Treffer darf man nochmal. Schiffe dürfen sich nicht berühren. Wer nicht rechtzeitig schießt, für den schießt die App zufällig.</p>')}
-  ${t('✖️ 1×1', '<p>Startseite → <b>1×1</b>: Zahlenraum (Standard 1–10), Rechenart (Mal, Geteilt oder gemischt), Anzahl der Aufgaben und Zeit wählen, dann <b>Raum öffnen</b>. Alle rechnen gleichzeitig und tippen das Ergebnis auf dem großen Ziffernblock (am PC auch mit der Tastatur). Punkte wie beim Quiz: richtig = 500–1000 je nach Tempo, im Kindermodus 1 Punkt pro richtiger Aufgabe.</p>')}
+  ${t('✖️ 1×1', '<p>Startseite → <b>1×1</b>: Rechenarten (Mal, Geteilt, Plus, Minus – mehrere antippen = gemischt), Zahlenraum (Standard 1–10, bis 1–100; Mal und Geteilt höchstens bis 20), Anzahl der Aufgaben und Zeit wählen, dann <b>Raum öffnen</b>. Alle rechnen gleichzeitig und tippen das Ergebnis auf dem großen Ziffernblock (am PC auch mit der Tastatur). Punkte wie beim Quiz: richtig = 500–1000 je nach Tempo, im Kindermodus 1 Punkt pro richtiger Aufgabe.</p>')}
   ${t('🎡 Dreh &amp; Rate', '<p>Rätsel für Kinder (einzelne Wörter), normale Rätsel (Sprichwörter, Redewendungen …) oder <b>👥 Nach Stufe der Spieler</b>: Das Rätsel einer Runde richtet sich nach der Stufe dessen, der die Runde beginnt.</p><p>Ein Begriff ist verdeckt. Wer dran ist, <b>dreht das Rad</b> und nennt einen Mitlaut: jeder Treffer bringt den Feldwert (3 × „N“ bei 500 = 1500 Rundenpunkte) und man ist nochmal dran. Ist der Buchstabe nicht dabei, ist der Nächste dran. <b>Vokale</b> kosten 300 Rundenpunkte (wenn alle Mitlaute aufgedeckt sind, gratis).</p><p>Wer <b>richtig löst</b>, bekommt 500 Bonus. Was mit den Rundenpunkten passiert, stellst du beim Raum-Öffnen ein: <b>Nur wer löst</b> bekommt seine Rundenpunkte aufs Konto, die anderen verlieren sie (wie in der Fernsehshow) – oder <b>alle behalten ihre Punkte</b> (freundlicher, z. B. für Kinder). <b>PLEITE</b> nimmt die Rundenpunkte, <b>AUSSETZEN</b> gibt den Zug weiter. Wer die Zeit verstreichen lässt, ist auch nicht mehr dran.</p>')}
   ${t('🤖 Allein gegen den Computer', '<p>Auf der Startseite unten <b>🤖 Gegen den Computer</b> antippen. Namen eingeben, 1–3 Computer-Gegner und ihre Stärke (Leicht, Mittel, Stark) wählen, dann ein Spiel aussuchen: Quiz, 1×1, Dreh &amp; Rate oder Schiffe versenken. Du bist sofort mit den Computer-Gegnern im Raum und startest mit <b>Spiel starten ▶</b>. Alles läuft nur auf deinem Gerät und funktioniert auch ohne Internet. Bei Schiffe versenken gegen 1 Computer gibt es ein Duell. Montagsmaler und Wortwolke brauchen echte Mitspieler.</p><p><b>So gut spielt der Computer:</b> 🙂 Leicht liegt beim Quiz und 1×1 etwa jedes zweite Mal richtig und lässt sich Zeit, 🧠 Stark fast immer und schnell. Bei Dreh &amp; Rate wählt ein starker Computer bessere Buchstaben und löst früher. Bei Schiffe versenken schießt er nach einem Treffer gezielt daneben weiter, ein leichter Computer schießt öfter ins Blaue. Mit <b>Zum normalen Modus</b> (oben im gelben Hinweis) kommst du zurück.</p>')}
   ${t('🎮 Als Spielleiter selbst mitspielen', '<p>Im Raum oben auf <b>🎮 Selbst mitspielen</b> tippen und deinen Namen eingeben. Du bekommst dein eigenes Spielfeld wie alle anderen; oben bleibt eine Leiste mit den wichtigsten Spielleiter-Knöpfen (Starten, Auflösen, Weiter …). Mit <b>🛠 Leitung</b> wechselst du zur vollen Spielleiter-Ansicht und mit <b>🎮 Mein Spielfeld</b> zurück.</p><p>Damit es fair bleibt: Beim Fragenkatalog <b>Erstellen &amp; sofort starten – ohne Vorschau</b> wählen, dann siehst du die Lösungen vorher nicht. Beim Montagsmaler und bei Schiffe versenken zeigt die Spielleiter-Ansicht weder das Wort noch die Schiffe.</p>')}
@@ -1724,6 +1822,12 @@ function vHelp() {
    ========================================================= */
 const ACT = {
   go: el => go(el.dataset.v),
+  verTap: () => {
+    const now = Date.now(); if (now - LOGTAP.t > 4000) LOGTAP.n = 0;
+    LOGTAP.t = now; LOGTAP.n++;
+    if (LOGTAP.n >= 15) { LOGTAP.n = 0; go('log'); logLoad(); }
+  },
+  logLoad: () => logLoad(),
   setTheme: el => { lsSet('mygame-theme', el.dataset.t); if (H && H.code && H.phase !== 'end') DB.set('rooms/' + H.code + '/pub/theme', el.dataset.t).catch(() => {}); render(); toast('Design „' + THEMES[el.dataset.t].name + '“ ist aktiv.'); },
   catTog: el => { const c = el.dataset.c; CATSEL.cats = CATSEL.cats.includes(c) ? CATSEL.cats.filter(x => x !== c) : [...CATSEL.cats, c]; saveCatSel(); render(); },
   catAll: () => { CATSEL.cats = FR.kategorien.map(c => c.id); saveCatSel(); render(); },
@@ -1762,8 +1866,9 @@ const ACT = {
   },
   playLeaveAsk: () => {
     if (P && (P.closed || P.kicked || (P.pub && P.pub.phase === 'end'))) return ACT.playLeave();
-    if (confirm('Spiel wirklich verlassen? Deine Punkte gehen verloren.')) ACT.playLeave();
+    askLeave('Du fliegst aus dem Spiel und deine Punkte gehen verloren.', () => ACT.playLeave());
   },
+  playLeaveHome: () => askLeave('Du bist dann nicht mehr dabei und deine Punkte gehen verloren.', () => ACT.playLeave()),
   pick: el => {
     const i = +el.dataset.i, pub = P && P.pub;
     if (!pub || pub.phase !== 'q') return;
@@ -1778,6 +1883,7 @@ const ACT = {
     const d = document.getElementById('ndisp'); if (d) d.innerHTML = esc(P.num) || '&nbsp;';
   },
   mathSet: el => { const s = mathSet(); s[el.dataset.k] = el.dataset.v === 'true' ? true : el.dataset.v === 'false' ? false : +el.dataset.v; lsSet('mygame-math', s); render(); },
+  mathOp: el => { const s = mathSet(); let o = mathOps(s); o = o.includes(el.dataset.k) ? o.filter(k => k !== el.dataset.k) : [...o, el.dataset.k]; if (!o.length) return toast('Mindestens eine Rechenart wählen.'); s.ops = o; delete s.op; lsSet('mygame-math', s); render(); },
   mathGo: () => {
     const qz = mathQuiz(mathSet());
     if (lsGet(K_HOST, null)) { if (!confirm('Es läuft noch ein anderes Spiel. Das alte Spiel schließen und ein neues starten?')) return; const old = lsGet(K_HOST, null); hostCloseRoom(old.code).then(() => hostCreate(qz)); return; }
@@ -1823,7 +1929,7 @@ const ACT = {
   hostResume: () => hostResume(),
   hostClose: async () => { const s = lsGet(K_HOST, null); if (s) await hostCloseRoom(s.code); render(); toast('Spiel geschlossen.'); },
   hostHome: () => { stopHost(); H = null; go('home'); },
-  hostGo: () => hostQuestion(0),
+  hostGo: () => { logStart(); hostQuestion(0); },
   hostReveal: () => hostReveal(),
   hostBoard: () => hostBoard(),
   hostNext: () => hostNext(),
@@ -1944,6 +2050,13 @@ setInterval(tick, 250);
     const ps = lsGet(K_PLAYER, null);
     if (ps && ps.code === c) { DB.init().then(() => startPlayer(ps.code, ps.name)).catch(() => go('join', { code: c })); return; }
     go('join', { code: c });
+    return;
+  }
+  // Seite aus Versehen geschlossen oder neu geladen? Dann direkt zurück ins laufende Spiel
+  const ps = !SOLO && lsGet(K_PLAYER, null);
+  if (ps && ps.ts && Date.now() - ps.ts < 12 * 3600e3 && !lsGet(K_HOST, null)) {
+    go('home'); toast('Zurück ins Spiel …');
+    DB.init().then(() => startPlayer(ps.code, ps.name)).catch(() => {});
     return;
   }
   go('home');

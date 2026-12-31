@@ -83,6 +83,7 @@ footer span{cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap
 /* Quiz-Liste/Editor */
 .qlist .item{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .qlist .item:first-child{border-top:none}
+@media (max-width:640px){.qlist .item{flex-wrap:wrap}.qlist .item .grow{flex:1 1 100%;overflow-wrap:anywhere}.qlist .item .btn{flex:1 1 auto;white-space:nowrap;padding-left:10px;padding-right:10px}}
 .qcard{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:var(--card)}
 .qcard .qhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .qnum{font-weight:800;color:var(--pri);min-width:2.2em}
@@ -323,7 +324,7 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <script src="lib/buzzer.js"></script>
 <script>
 'use strict';
-var VERSION = '1.6.1', VERSION_DATE = '31.12.2026';
+var VERSION = '1.6.2', VERSION_DATE = '31.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================

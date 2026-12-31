@@ -322,9 +322,10 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <script src="lib/spiele.js"></script>
 <script src="lib/rad.js"></script>
 <script src="lib/buzzer.js"></script>
+<script src="lib/team.js"></script>
 <script>
 'use strict';
-var VERSION = '1.6.2', VERSION_DATE = '31.12.2026';
+var VERSION = '1.7.0', VERSION_DATE = '31.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -725,6 +726,7 @@ function vHome() {
   <div class="tiles">
     <button class="tile" data-act="go" data-v="quizzes"><span class="ico">❓</span><b>Quiz</b><span class="mute small">Fertige Fragen aus 11 Themen inkl. Englisch-Vokabeln (auch für Kinder) oder eigene Fragen</span></button>
     <button class="tile" data-act="gSetup" data-t="buzz"><span class="ico">🔴</span><b>Buzzer</b><span class="mute small">Wer drückt zuerst? Frage erkennen, buzzern, laut antworten – mit Reaktionsrunden</span></button>
+    <button class="tile" data-act="gSetup" data-t="tq"><span class="ico">🏆</span><b>Team-Duell</b><span class="mute small">2–6 Teams, Spielfeld mit 100–500 Punkten, Fragen klauen, Joker und Finale</span></button>
     <button class="tile" data-act="gSetup" data-t="draw"><span class="ico">🎨</span><b>Montagsmaler</b><span class="mute small">Einer zeichnet, alle raten – jeder gegen jeden oder in 2 Teams</span></button>
     <button class="tile" data-act="gSetup" data-t="ships"><span class="ico">🚢</span><b>Schiffe versenken</b><span class="mute small">Alle gegen die Flotte oder Duell zu zweit</span></button>
     <button class="tile" data-act="go" data-v="math"><span class="ico">✖️</span><b>1×1</b><span class="mute small">Wer rechnet am schnellsten? Mal, Geteilt, Plus und Minus, Zahlenraum einstellbar – ideal für Kinder</span></button>
@@ -1542,7 +1544,7 @@ function updHostLive() {
    Antworten kann in dieser Zeit niemand (pub.qk = 'r…', die Knöpfe kommen erst danach für alle gleichzeitig).
    „Fertig gelesen“ liegt unter answers/<code>/r…/<uid>.
    ========================================================= */
-const RD_DEF = { quiz: 30, buzz: 10 };
+const RD_DEF = { quiz: 30, buzz: 10, tq: 15 };
 const rdSec = g => { const v = (lsGet('mygame-lesen', {}) || {})[g]; return v == null ? RD_DEF[g] : +v || 0; };
 const rdWant = g => { const on = onlineIds(); return !SOLO && rdSec(g) > 0 && on.some(u => lvOf(u) === 'k') && on.some(u => lvOf(u) !== 'k'); };
 /* k = Schlüssel der Lesephase; danach geht es mit rdGo() für alle weiter */
@@ -1927,7 +1929,7 @@ async function logLoad() {
 }
 function vLog() {
   const fmt = t => new Date(t).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const GL = { quiz: '❓ Quiz', draw: '🎨 Montagsmaler', ships: '🚢 Schiffe versenken', wheel: '🎡 Dreh & Rate', buzz: '🔴 Buzzer' };
+  const GL = { quiz: '❓ Quiz', draw: '🎨 Montagsmaler', ships: '🚢 Schiffe versenken', wheel: '🎡 Dreh & Rate', buzz: '🔴 Buzzer', tq: '🏆 Team-Duell' };
   const ML = { solo: '🤖 allein', test: '🧪 Testmodus', online: '🌐 online' };
   const L = LOGV && LOGV.list;
   const body = !L ? '<p class="mute">Lade Protokoll …</p>' : !L.length ? '<p class="mute">Noch keine Spiele aufgezeichnet.</p>' : L.map(v => {
@@ -1959,6 +1961,7 @@ function vHelp() {
   ${t('✖️ 1×1', '<p>Startseite → <b>1×1</b>: Rechenarten (Mal, Geteilt, Plus, Minus – mehrere antippen = gemischt), Zahlenraum (Standard 1–10, bis 1–100; Mal und Geteilt höchstens bis 20), Anzahl der Aufgaben und Zeit wählen, dann <b>Raum öffnen</b>. Alle rechnen gleichzeitig und tippen das Ergebnis auf dem großen Ziffernblock (am PC auch mit der Tastatur). Punkte wie beim Quiz: richtig = 500–1000 je nach Tempo, im Kindermodus 1 Punkt pro richtiger Aufgabe.</p>')}
   ${t('🔊 Sounds', '<p>Vor jeder Quizfrage und beim Buzzer-Spiel gibt es Töne: Countdown, eine eigene Melodie je Spieler beim Buzzern, richtig, falsch und Siegesmusik. Ausschalten: Knopf 🔊 unten links im Spiel oder unter <b>⚙ Einstellungen</b>. Das gilt nur für dieses Gerät.</p>')}
   ${t('🔴 Buzzer', '<p>Startseite → <b>Buzzer</b>: Themen, Schwierigkeit und Runden wählen, dann <b>Raum öffnen</b>. Die Frage erscheint Wort für Wort. Wer zuerst drückt, sagt die Antwort <b>laut</b>. Je früher gedrückt, desto mehr Punkte (500 bis 100). Falsch = 100 Minuspunkte (abschaltbar, nie für die Stufe 🧒 Kinder), danach ist sofort der dran, der als Zweiter gebuzzert hat, dann der Dritte und so weiter. Auch während jemand antwortet, kann man sich noch anstellen. Hat sonst niemand gebuzzert, geht die Frage weiter.</p><p><b>Prüfen:</b> Der Spielleiter tippt ✅ oder ❌. Mit <b>🎮 Selbst mitspielen</b> kann er auch buzzern. Dann prüfen alle anderen gemeinsam (Mehrheit entscheidet, bei Gleichstand zählt die Antwort) oder ein <b>zweiter Spielleiter</b>, den du im Warteraum bestimmst. Wer die Lösung beim Prüfen gesehen hat, kann bei dieser Frage nicht mehr buzzern.</p><p><b>⚡ Reaktion:</b> Der Knopf wird irgendwann grün. Die drei Schnellsten bekommen 300, 200 und 100 Punkte. Zu früh gedrückt = Minuspunkte.</p><p><b>Fair auch bei langsamem Internet:</b> Es zählt, wann gedrückt wurde, nicht wann es ankam. Am Computer geht auch die Leertaste.</p>')}
+  ${t('🏆 Team-Duell', '<p>2 bis 6 Teams spielen reihum. Jedes Team hat ein eigenes Spielfeld (oder alle teilen sich eins) mit Kategorien und Feldern von 100 bis 500 Punkten: <b>je mehr Punkte, desto schwerer</b>. Im Warteraum legst du die Teams, ihre Namen und für jedes Team die <b>höchste Schwierigkeit</b> fest.</p><p>Das Team wählt ein Feld, berät sich und antwortet <b>laut</b>. Der Spielleiter tippt ✅ oder ❌. Bei ❌ dürfen die anderen <b>klauen 🥷</b>: Wer zuerst buzzert, antwortet für die halbe Punktzahl. Falsch geklaut kostet genauso viel. Danach ist das nächste Team dran.</p><p><b>⭐ Doppelfeld:</b> versteckt, zählt doppelt. <b>🃏 Joker</b> (jeder einmal pro Team): 4 Antworten zeigen, Frage tauschen, Klauen verhindern. <b>🔥 Finale:</b> Jedes Team setzt Punkte auf eine letzte Frage.</p><p><b>Kinderteams</b> bekommen leichtere Fragen, Lesezeit vorab, nie Minuspunkte und beim Klauen 3 Sekunden Vorsprung.</p>')}
   ${t('🎡 Dreh &amp; Rate', '<p>Rätsel für Kinder (einzelne Wörter), normale Rätsel (Sprichwörter, Redewendungen …) oder <b>👥 Nach Stufe der Spieler</b>: Das Rätsel einer Runde richtet sich nach der Stufe dessen, der die Runde beginnt.</p><p>Ein Begriff ist verdeckt. Wer dran ist, <b>dreht das Rad</b> und nennt einen Mitlaut: jeder Treffer bringt den Feldwert (3 × „N“ bei 500 = 1500 Rundenpunkte) und man ist nochmal dran. Ist der Buchstabe nicht dabei, ist der Nächste dran. <b>Vokale</b> kosten 300 Rundenpunkte (wenn alle Mitlaute aufgedeckt sind, gratis).</p><p>Wer <b>richtig löst</b>, bekommt 500 Bonus. Was mit den Rundenpunkten passiert, stellst du beim Raum-Öffnen ein: <b>Nur wer löst</b> bekommt seine Rundenpunkte aufs Konto, die anderen verlieren sie (wie in der Fernsehshow) – oder <b>alle behalten ihre Punkte</b> (freundlicher, z. B. für Kinder). <b>PLEITE</b> nimmt die Rundenpunkte, <b>AUSSETZEN</b> gibt den Zug weiter. Wer die Zeit verstreichen lässt, ist auch nicht mehr dran.</p>')}
   ${t('🤖 Allein gegen den Computer', '<p>Auf der Startseite unten <b>🤖 Gegen den Computer</b> antippen. Namen eingeben, 1–3 Computer-Gegner und ihre Stärke (Leicht, Mittel, Stark) wählen, dann ein Spiel aussuchen: Quiz, 1×1, Dreh &amp; Rate oder Schiffe versenken. Du bist sofort mit den Computer-Gegnern im Raum und startest mit <b>Spiel starten ▶</b>. Alles läuft nur auf deinem Gerät und funktioniert auch ohne Internet. Bei Schiffe versenken gegen 1 Computer gibt es ein Duell. Montagsmaler und Wortwolke brauchen echte Mitspieler.</p><p><b>So gut spielt der Computer:</b> 🙂 Leicht liegt beim Quiz und 1×1 etwa jedes zweite Mal richtig und lässt sich Zeit, 🧠 Stark fast immer und schnell. Bei Dreh &amp; Rate wählt ein starker Computer bessere Buchstaben und löst früher. Bei Schiffe versenken schießt er nach einem Treffer gezielt daneben weiter, ein leichter Computer schießt öfter ins Blaue. Mit <b>Zum normalen Modus</b> (oben im gelben Hinweis) kommst du zurück.</p>')}
   ${t('🎮 Als Spielleiter selbst mitspielen', '<p>Im Raum oben auf <b>🎮 Selbst mitspielen</b> tippen und deinen Namen eingeben. Du bekommst dein eigenes Spielfeld wie alle anderen; oben bleibt eine Leiste mit den wichtigsten Spielleiter-Knöpfen (Starten, Auflösen, Weiter …). Mit <b>🛠 Leitung</b> wechselst du zur vollen Spielleiter-Ansicht und mit <b>🎮 Mein Spielfeld</b> zurück.</p><p>Damit es fair bleibt: Beim Fragenkatalog <b>Erstellen &amp; sofort starten – ohne Vorschau</b> wählen, dann siehst du die Lösungen vorher nicht. Beim Montagsmaler und bei Schiffe versenken zeigt die Spielleiter-Ansicht weder das Wort noch die Schiffe.</p>')}

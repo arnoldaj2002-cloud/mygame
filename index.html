@@ -323,7 +323,7 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <script src="lib/buzzer.js"></script>
 <script>
 'use strict';
-var VERSION = '1.5.0', VERSION_DATE = '31.12.2026';
+var VERSION = '1.6.0', VERSION_DATE = '31.12.2026';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -660,7 +660,8 @@ function vSettings() {
   <p class="hint" style="margin-top:12px">Gilt für dieses Gerät. Wenn du ein Spiel leitest, sehen alle Spieler während des Spiels dein Design.</p></div>
   <div class="card"><h2 style="margin-top:0">Sounds</h2><p style="margin-top:0">Töne bei der Animation vor jeder Frage und beim Buzzer-Spiel.</p>
   <div class="seg"><button class="${SND.on() ? 'on' : ''}" data-act="sndOn">🔊 An</button><button class="${SND.on() ? '' : 'on'}" data-act="sndOff">🔇 Aus</button></div>
-  <p class="hint">Gilt für dieses Gerät. Im Spiel geht es auch mit dem Knopf unten links. Tipp: Sitzt ihr alle in einem Raum, reicht der Ton auf einem Gerät.</p></div>`;
+  <p class="hint">Gilt für dieses Gerät. Im Spiel geht es auch mit dem Knopf unten links. Tipp: Sitzt ihr alle in einem Raum, reicht der Ton auf einem Gerät.</p></div>
+  ${ttsSettings()}`;
 }
 
 /* =========================================================
@@ -856,14 +857,16 @@ function onPub(old, pub) {
   if ((pub && pub.game) || (old && old.game)) return gOnPub(old, pub);
   const strip = x => x ? JSON.stringify({ ...x, live: null }) : String(x);
   if (old !== undefined && strip(old) === strip(pub)) return;
-  if (pub && pub.phase === 'q' && (!old || old.phase !== 'q' || old.qi !== pub.qi)) {
+  if (pub && pub.phase === 'q' && (!old || old.phase !== 'q' || old.qi !== pub.qi || old.qk !== pub.qk)) {
     P.sel = []; P.num = '';
     if (P.my[pub.qi] === undefined) {
       DB.get('answers/' + P.code + '/' + pub.qi + '/' + DB.uid).then(v => { if (v && P && P.pub && P.pub.qi === pub.qi) { P.my[pub.qi] = v.a; lsSet(kMy(P.code), P.my); rerenderPlay(); } }).catch(() => {});
     }
     if (pub.qi === 0 && old && old.phase === 'lobby') { P.my = {}; lsSet(kMy(P.code), P.my); }
     if (old !== undefined && pub.q && pub.q.intro && !hostPlays()) showIntro(pub.qi, pub.qn, pub.q, qS(pub.q));
-    if (old !== undefined && ttsAuto(kidsP(pub)) && pub.q) setTimeout(() => { if (P && P.pub && P.pub.qi === pub.qi && P.pub.phase === 'q' && ttsAuto(kidsP(pub))) speak(qSpeech(pqFor(pub.q, myLv()))); }, Math.max(300, qS(pub.q) - DB.now() + 200));
+    // Kinder hören die Frage schon in der Lesezeit, dann nicht noch einmal
+    const heard = old && old.q && old.q.rd && old.qi === pub.qi;
+    if (old !== undefined && ttsAuto(kidsP(pub)) && pub.q && (pub.q.rd || heard ? !!pub.q.rd === (myLv() === 'k') : true)) setTimeout(() => { if (P && P.pub && P.pub.qi === pub.qi && P.pub.phase === 'q' && ttsAuto(kidsP(pub))) speak(qSpeech(pqFor(pub.q, myLv()))); }, Math.max(300, qS(pub.q) - DB.now() + 200));
   }
   if (pub && pub.phase === 'lobby') { P.my = {}; lsSet(kMy(P.code), {}); }
   rerenderPlay();
@@ -891,6 +894,7 @@ function vPlay() {
       <div class="pchips" style="justify-content:center;margin:6px 0 14px">${Object.values(P.pl || {}).filter(x => x && x.n).map(x => `<span class="pchip nobtn">${lvIco(x.lv)} ${esc(x.n)}</span>`).join('')}</div>
       <label class="lbl">Deine Stufe</label>${lvSeg('pLv', myLv())}</div>`;
   }
+  if (pub.phase === 'q' && pub.q && pub.q.rd) return head + rdPlay(pub);
   const q = pqFor(pub.q, myLv()) || {}, kids = kidsP(pub);
   const spk = TTS.ok && pub.phase === 'q' ? `<button class="spk" data-act="speakQ" aria-label="Frage vorlesen">🔊</button><button class="spk ${ttsAuto(kids) ? 'on' : ''}" data-act="ttsAuto" style="font-size:.8rem" title="Jede Frage automatisch vorlesen">Auto ${ttsAuto(kids) ? 'an' : 'aus'}</button>` : '';
   const qhead = `<div class="row between"><span><span class="badge">Frage ${pub.qi + 1} / ${nq}</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}${q.myLv ? `<span class="catb">${lvInfo(q.myLv).icon} ${esc(lvInfo(q.myLv).name)}</span>` : ''}</span><span class="row">${spk}${pub.phase === 'q' && q.lim ? `<span class="cd" data-end="${qS(q) + q.lim * 1000}" data-lim="${q.lim}"></span>` : ''}</span></div>
@@ -968,7 +972,7 @@ function vPlay() {
   return head + `<div class="card">Unbekannte Spielphase – bitte die Seite neu laden.</div>`;
 }
 async function sendAnswer(a) {
-  if (!P || !P.pub || P.pub.phase !== 'q') return;
+  if (!P || !P.pub || P.pub.phase !== 'q' || (P.pub.q && P.pub.q.rd)) return;
   const qi = P.pub.qi;
   if (P.my[qi] !== undefined) return;
   P.my[qi] = a; lsSet(kMy(P.code), P.my);
@@ -1288,14 +1292,45 @@ function showIntro(qi, qn, q, until) {
 const TTS = { ok: 'speechSynthesis' in window };
 const ttsAutoPref = () => lsGet('mygame-tts-auto', null);
 const ttsAuto = kids => { const v = ttsAutoPref(); return v == null ? !!kids : v; };
+/* Deutsche Stimmen des Geräts, die natürlichste zuerst */
+function ttsScore(v) {
+  const n = v.name + ' ' + v.voiceURI; let s = 0;
+  if (/natural|neural|wavenet|premium/i.test(n)) s += 100;
+  else if (/enhanced|erweitert|siri/i.test(n)) s += 80;
+  if (/google/i.test(n)) s += 60;
+  if (/multilingual/i.test(n)) s += 5;
+  if (v.localService === false) s += 20;
+  if (/katja/i.test(n)) s += 4;
+  if (/hedda|compact|espeak/i.test(n)) s -= 20;
+  if (/eddy|flo\b|grandma|grandpa|oma|opa|reed|rocko|sandy|shelley|eloquence/i.test(n)) s -= 40;
+  if (/^de[-_]DE/i.test(v.lang)) s += 10;
+  return s;
+}
+const ttsVoices = () => TTS.ok ? speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang)).map((v, i) => ({ v, i, s: ttsScore(v) })).sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.v) : [];
+function ttsVoice() { const l = ttsVoices(), w = lsGet('mygame-stimme', ''); return l.find(v => v.voiceURI === w) || l[0]; }
+const ttsName = v => v.name.replace(/^Microsoft /, '').replace(/ Online \(Natural\)/i, ' (natürlich)').replace(/ - .*$/, '') + (/^de[-_]AT/i.test(v.lang) ? ' – Österreich' : /^de[-_]CH/i.test(v.lang) ? ' – Schweiz' : '');
+function ttsSettings() {
+  if (!TTS.ok) return '';
+  const l = ttsVoices(), w = lsGet('mygame-stimme', '');
+  return `<div class="card"><h2 style="margin-top:0">Vorlesestimme</h2>
+  ${l.length ? `<label class="lbl" for="ttsSel" style="margin-top:0">Stimme</label><select id="ttsSel"><option value="">Automatisch: ${esc(ttsName(l[0]))}</option>${l.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === w ? 'selected' : ''}>${esc(ttsName(v))}</option>`).join('')}</select>` : '<p class="mute">Auf diesem Gerät wurde noch keine deutsche Stimme gefunden.</p>'}
+  <label class="lbl">Tempo</label><div class="seg">${[[.8, 'Langsam'], [.95, 'Normal'], [1.1, 'Schnell']].map(([r, t]) => `<button class="${ttsRate() === r ? 'on' : ''}" data-act="ttsRate" data-r="${r}">${t}</button>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn pri" data-act="ttsTest">▶ Probe hören</button></div>
+  <p class="hint">Gilt für dieses Gerät. Die Stimmen kommen vom Gerät selbst, deshalb klingt jedes anders. Schönere Stimmen kannst du kostenlos nachladen:</p>
+  <ul class="hint"><li><b>Android / Samsung:</b> In den Handy-Einstellungen nach „Text-in-Sprache“ suchen, als Modul <b>Google</b> wählen und dort unter „Sprachdaten installieren“ Deutsch laden.</li>
+  <li><b>iPhone / iPad:</b> Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch: eine Stimme mit „Erweitert“ oder „Premium“ laden.</li>
+  <li><b>PC:</b> MyGame in <b>Microsoft Edge</b> öffnen, dort gibt es oft Stimmen mit „(natürlich)“.</li></ul></div>`;
+}
+const ttsRate = () => +lsGet('mygame-tempo', .95) || .95;
+if (TTS.ok && speechSynthesis.addEventListener) { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => { if (VIEW === 'settings') render(); }); }
 function speak(text) {
   if (!TTS.ok) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'de-DE'; u.rate = 0.95;
-    const v = speechSynthesis.getVoices().find(x => /^de/i.test(x.lang));
-    if (v) u.voice = v;
+    u.lang = 'de-DE'; u.rate = ttsRate();
+    const v = ttsVoice();
+    if (v) { u.voice = v; u.lang = v.lang.replace('_', '-'); }
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -1470,7 +1505,7 @@ function hostOpen() {
     if (H.phase === 'lobby') { if (VIEW === 'host' || (VIEW === 'play' && hostPlays())) render(); }
     checkAllAnswered();
   }));
-  if (H.game) gHostOpen(); else if (H.phase === 'q') subAnswers();
+  if (H.game) gHostOpen(); else if (H.phase === 'q') { if (H.rd) rdSub(); else subAnswers(); }
   requestWake();
   go('host');
   if (SOLO) soloInit();
@@ -1489,6 +1524,7 @@ function subAnswers() {
 }
 const onlineIds = () => Object.keys(H.players).filter(u => H.players[u] && H.players[u].on);
 function checkAllAnswered() {
+  if (H && H.rd) return rdCheck();
   if (!H || H.phase !== 'q' || revealing) return;
   const on = onlineIds();
   if (!on.length) return;
@@ -1500,12 +1536,70 @@ function updHostLive() {
   const cl = document.getElementById('hCloud'); if (cl && H.quiz) cl.innerHTML = cloudHtml(scoreQuestion(H.quiz.qs[H.i], H.answers, 0, 'simple').res.words);
   ['hPl', 'hPl2', 'hPl3'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = Object.keys(H.players).length; });
 }
+/* =========================================================
+   Lesezeit für Kinder: Wer die Stufe Kinder spielt, liest die Frage einige Sekunden vor allen anderen.
+   Antworten kann in dieser Zeit niemand (pub.qk = 'r…', die Knöpfe kommen erst danach für alle gleichzeitig).
+   „Fertig gelesen“ liegt unter answers/<code>/r…/<uid>.
+   ========================================================= */
+const RD_DEF = { quiz: 30, buzz: 10 };
+const rdSec = g => { const v = (lsGet('mygame-lesen', {}) || {})[g]; return v == null ? RD_DEF[g] : +v || 0; };
+const rdWant = g => { const on = onlineIds(); return !SOLO && rdSec(g) > 0 && on.some(u => lvOf(u) === 'k') && on.some(u => lvOf(u) !== 'k'); };
+/* k = Schlüssel der Lesephase; danach geht es mit rdGo() für alle weiter */
+function rdBegin(g, k) {
+  const now = DB.now(), rd = rdSec(g) * 1000;
+  H.rd = { k, end: now + rd, ks: onlineIds().filter(u => lvOf(u) === 'k') }; H._rdy = {};
+  return { start: now, rd };
+}
+function rdSub() {
+  if (ansOff) ansOff();
+  const k = H.rd.k;
+  ansOff = DB.on('answers/' + H.code + '/' + k, v => { if (H && H.rd && H.rd.k === k) { H._rdy = v || {}; rdCheck(); } });
+}
+const rdKs = () => H.rd.ks.filter(u => H.players[u]);
+const rdOk = u => !!((H._rdy || {})[u] || H.players[u].bot);
+function rdCheck() {
+  if (!H || !H.rd) return;
+  const ks = rdKs(), k = H.rd.k, el = document.getElementById('rdN');
+  if (el) el.textContent = ks.filter(rdOk).length;
+  if (ks.every(rdOk)) setTimeout(() => { if (H && H.rd && H.rd.k === k) rdGo(); }, 700);
+}
+function rdGo() {
+  if (!H || !H.rd) return;
+  H.rd = null; H._rdy = null;
+  if (ansOff) { ansOff(); ansOff = null; }
+  if (H.game === 'buzz') gBzOpen(BZ_LEAD, gBzClean()); else hostQGo();
+}
+const rdCd = (end, ms) => `<span class="cd" data-end="${end}" data-lim="${ms / 1000}"></span>`;
+function rdHost() {
+  const ks = rdKs();
+  return `<div class="card center"><div style="font-size:3rem">📖</div><h2 style="margin:4px 0">Die Kinder lesen die Frage schon mal</h2>
+    <p>Danach geht es für alle gleichzeitig los: ${rdCd(H.rd.end, 30000)}</p>
+    <p class="mute"><span id="rdN">${ks.filter(rdOk).length}</span> von ${ks.length} fertig gelesen</p>
+    <button class="btn pri big" data-act="rdGo">Jetzt für alle starten ▶</button></div>`;
+}
+function rdPlay(pub) {
+  const q = pqFor(pub.q, myLv()) || {}, end = pub.q.start + pub.q.rd;
+  if (myLv() !== 'k') return `<div class="card center"><div style="font-size:3rem">📖</div><h2 style="margin:4px 0">Die Kinder lesen schon mal</h2><p>Gleich siehst du die Frage auch: ${rdCd(end, pub.q.rd)}</p><p class="mute">Antworten können dann alle gleichzeitig.</p></div>`;
+  const done = P.rdk === pub.qk;
+  return `<div class="card"><div class="row between"><span class="badge">📖 Lies in Ruhe</span><span class="row">${TTS.ok ? '<button class="spk" data-act="speakQ" aria-label="Frage vorlesen">🔊</button>' : ''}${rdCd(end, pub.q.rd)}</span></div>
+    <div class="qtitle" style="font-size:1.6rem">${esc(q.t)}</div>
+    ${(q.o || []).length ? `<div class="ans">${q.o.map((t, i) => `<div class="ansbtn" style="--ac:${COLORS[i]};cursor:default"><span class="let">${LET[i]}</span><span>${esc(t)}</span></div>`).join('')}</div>` : ''}
+    ${done ? '<p class="center" style="font-size:1.2rem"><b>👍 Super!</b> Gleich geht’s los …</p>' : '<button class="btn pri big full" style="margin-top:14px" data-act="rdDone">✓ Fertig gelesen</button>'}
+    <p class="hint center">${pub.game ? 'Buzzern' : 'Antworten'} kannst du gleich, zusammen mit allen anderen.</p></div>`;
+}
+function rdLobby(g) {
+  if (SOLO) return '';
+  const cur = rdSec(g);
+  return `<div class="card"><h2 style="margin-top:0">🧒 Lesezeit für Kinder</h2>
+    <p style="margin-top:0">Wer die Stufe Kinder spielt, bekommt die Frage so viel früher zu lesen:</p>
+    <div class="seg">${[0, 10, 20, 30, 45, 60].map(n => `<button class="${cur === n ? 'on' : ''}" data-act="rdSet" data-g="${g}" data-n="${n}">${n ? n + ' s' : 'Aus'}</button>`).join('')}</div>
+    <p class="hint">${g === 'buzz' ? 'Buzzern' : 'Antworten'} können danach alle gleichzeitig. Haben alle Kinder auf „Fertig gelesen“ getippt, geht es sofort weiter. Spielen nur Kinder oder nur Größere mit, entfällt die Lesezeit.</p></div>`;
+}
 async function hostQuestion(i) {
   revealing = false;
   const q = H.quiz.qs[i];
-  H.i = i; H.phase = 'q'; H.answers = {}; H.lastN = 0; H.start = 0;
-  const intro = H.quiz.intro != null ? +H.quiz.intro : INTRO_MS;
-  const pq = { t: q.t, k: q.k, lim: +q.lim || 0, start: DB.TS, intro };
+  H.i = i; H.phase = 'q'; H.answers = {}; H.lastN = 0; H.start = 0; H.rd = null;
+  const pq = { t: q.t, k: q.k, lim: +q.lim || 0 };
   if (q.cat) pq.cat = q.cat;
   if (q.k === 'mc') { pq.o = q.o.map(o => o.t); pq.multi = q.o.filter(o => o.ok).length > 1; }
   else if (q.k === 'order') {
@@ -1515,9 +1609,23 @@ async function hostQuestion(i) {
   } else if (q.k === 'word') pq.n = Math.min(3, Math.max(1, +q.n || 1));
   else pq.unit = q.unit || '';
   if (q.lv) { pq.lv = {}; Object.keys(q.lv).forEach(L => { const v = q.lv[L], x = { t: v.t, k: v.k }; if (v.k === 'mc') { x.o = v.o.map(o => o.t); x.multi = v.o.filter(o => o.ok).length > 1; } else x.unit = v.unit || ''; if (v.cat) x.cat = v.cat; pq.lv[L] = x; }); }
+  H.pq = pq;
+  const lead = (q.lv || !['num', 'word'].includes(q.k)) && rdWant('quiz') ? rdBegin('quiz', 'r' + i) : null;
   try {
     if (i === 0 && !Object.keys(H.res).length) await DB.remove('answers/' + H.code);
-    await DB.update('rooms/' + H.code, { pub: { phase: 'q', qi: i, qk: String(i), qn: H.quiz.qs.length, title: H.quiz.title, sc: H.quiz.sc, kids: !!H.quiz.kids, theme: myTheme(), q: pq, live: { n: 0 } }, updated: DB.TS });
+    if (lead) await DB.update('rooms/' + H.code, { pub: hostQPub('r' + i, lead), updated: DB.TS });
+  } catch (e) { toast(errMsg(e)); }
+  if (!lead) return hostQGo();
+  saveHost();
+  rdSub();
+  render();
+}
+const hostQPub = (qk, x) => ({ phase: 'q', qi: H.i, qk, qn: H.quiz.qs.length, title: H.quiz.title, sc: H.quiz.sc, kids: !!H.quiz.kids, theme: myTheme(), q: { ...H.pq, ...x }, live: { n: 0 } });
+/* Frage für alle freigeben */
+async function hostQGo() {
+  const i = H.i, q = H.quiz.qs[i], intro = H.quiz.intro != null ? +H.quiz.intro : INTRO_MS;
+  try {
+    await DB.update('rooms/' + H.code, { pub: hostQPub(String(i), { start: DB.TS, intro }), updated: DB.TS });
     H.start = (await DB.get('rooms/' + H.code + '/pub/q/start') || DB.now()) + intro;
     saveHost();
     showIntro(i, H.quiz.qs.length, { cat: q.cat, k: q.k }, H.start);
@@ -1533,7 +1641,7 @@ function buildBoard(qi) {
   return list.map(t => ({ u: t.u, n: t.n, lv: lvOf(t.u), p: t.p, r: t.r, c: t.c, d: r[t.u] ? r[t.u].p : 0, ok: r[t.u] ? r[t.u].ok : -1, ms: r[t.u] ? r[t.u].ms : -1, ...(r[t.u] && r[t.u].a != null ? { a: r[t.u].a } : {}) }));
 }
 async function hostReveal() {
-  if (!H || H.phase !== 'q' || revealing) return;
+  if (!H || H.phase !== 'q' || H.rd || revealing) return;
   revealing = true;
   clearTimeout(H.allT);
   if (ansOff) { ansOff(); ansOff = null; }
@@ -1564,7 +1672,7 @@ async function hostNext() {
 }
 async function hostRestart() {
   if (catRenew(H.quiz)) toast('Neue Fragen aus dem Katalog gemischt.');
-  H.res = {}; H.rres = {}; H.perm = {}; H.i = -1; H.phase = 'lobby'; H.answers = {};
+  H.res = {}; H.rres = {}; H.perm = {}; H.i = -1; H.phase = 'lobby'; H.answers = {}; H.rd = null;
   saveHost();
   try {
     await DB.remove('answers/' + H.code);
@@ -1591,7 +1699,7 @@ function hostBar() {
   let btns = [];
   if (H.game) btns = gBarBtns(b);
   else if (H.phase === 'lobby') btns.push(b('hostGo', 'Spiel starten ▶', 1, n ? '' : 'disabled'));
-  else if (H.phase === 'q') btns.push(b('hostReveal', 'Auflösen', 1));
+  else if (H.phase === 'q') btns.push(H.rd ? b('rdGo', 'Für alle starten ▶', 1) : b('hostReveal', 'Auflösen', 1));
   else if (H.phase === 'reveal' || H.phase === 'board') btns.push(b('hostNext', H.i + 1 >= H.quiz.qs.length ? 'Endergebnis 🏁' : 'Nächste Frage ▶', 1));
   else if (H.phase === 'end') btns.push(b('hostRestart', 'Nochmal'), b('hostEnd', 'Raum schließen', 1));
   return `<div class="hbar"><span class="badge">${esc(P.name)}</span><span class="mute small">${SOLO ? '🤖' : '🛠 Code ' + fmtCode(H.code) + ' ·'} 👥 <span id="hPl3">${n}</span></span><div class="grow"></div>${btns.join('')}<button class="btn sm" data-act="toHost">🛠 Leitung</button></div>`;
@@ -1621,9 +1729,11 @@ function vHost() {
     return top + hostInvite(qz.title) + `
       <div class="card"><div class="row between"><h2 style="margin:0">Spieler (${ids.length})</h2>${DB.local && !SOLO ? '<button class="btn sm" data-act="addBots">+3 Test-Spieler</button>' : ''}</div>
       <div class="pchips" style="margin-top:10px">${ids.length ? ids.map(u => `<span class="pchip ${H.players[u].on ? '' : 'off'}">${lvIco(H.players[u].lv)} ${esc(H.players[u].n)}<button data-act="kick" data-u="${esc(u)}" title="Entfernen" aria-label="${esc(H.players[u].n)} entfernen">✕</button></span>`).join('') : '<span class="mute">Warte auf Spieler …</span>'}</div></div>
+      ${qz.qs.some(q => q.lv || !['num', 'word'].includes(q.k)) ? rdLobby('quiz') : ''}
       <div class="row end"><button class="btn pri big" data-act="hostGo" ${ids.length ? '' : 'disabled'}>Spiel starten ▶</button></div>
       ${ids.length ? '' : '<p class="hint" style="text-align:right">Sobald jemand beigetreten ist, kannst du starten.</p>'}`;
   }
+  if (H.phase === 'q' && H.rd) return top + rdHost();
   const q = qz.qs[H.i] || {};
   const qhead = `<div class="row between"><span><span class="badge">Frage ${H.i + 1} / ${nq}</span>${q.cat ? `<span class="catb">${esc(catLabel(q.cat))}</span>` : ''}</span><span class="row"><span class="mute small">${q.lv ? '👥 Jeder seine Stufe' : qKind(q)}</span>${TTS.ok && H.phase === 'q' && !q.lv ? '<button class="spk" data-act="speakHost" aria-label="Frage vorlesen">🔊</button>' : ''}</span></div>${q.lv ? '<div class="qtitle" style="font-size:1.3rem">Jeder bekommt eine Frage passend zu seiner Stufe:</div>' : `<div class="qtitle">${esc(q.t)}</div>`}`;
   if (H.phase === 'q') {
@@ -1840,7 +1950,8 @@ function vHelp() {
   ${t('Punkte', '<p><b>Richtig + schnell:</b> richtige Antwort = 1000 − 500 × (Antwortzeit ÷ Zeitlimit), also 1000 Punkte bei sofortiger Antwort und 500 Punkte in der letzten Sekunde. Ohne Zeitlimit wird mit 30 Sekunden gerechnet. Falsch oder keine Antwort = 0. Bei „mehrere richtig“ zählt es nur, wenn alle richtigen und keine falsche gewählt wurden. Gemessen wird mit der Serveruhr, also für alle gleich fair.</p><p><b>Nur richtig:</b> 1 Punkt pro richtiger Antwort; bei Gleichstand gewinnt, wer insgesamt schneller war.</p><p><b>Schätzfragen:</b> 1000 × (1 − Abstand ÷ richtige Zahl), mindestens 0 – wer 10 % daneben liegt, bekommt 900 Punkte. Bei „Nur richtig“ gibt es 1 Punkt für den/die Nächsten dran.</p><p><b>Umfragen</b> geben keine Punkte. Nach jeder Frage gibt es einen Zwischenstand.</p>')}
   ${t('Fragenkatalog', '<p>Du musst nicht alle Fragen selbst schreiben: Über 3000 Fragen in 11 Themen. In der Quiz-Liste auf <b>🎲 Quiz aus dem Fragenkatalog</b> tippen, Themen und Schwierigkeit wählen, Anzahl, Zeit und Wertung festlegen – fertig. Mit Häkchen bestimmst du, ob Schätz- und Reihenfolge-Fragen dabei sind. Die Antworten werden jedes Mal neu gemischt, schon gespielte Fragen kommen erst wieder, wenn alle anderen dran waren – die am längsten zurückliegenden zuerst. Auch <b>Nochmal spielen</b> zieht neue Fragen. Das merkt sich das Gerät des Spielleiters: Am besten eröffnet immer dasselbe Handy das Spiel.</p><ul><li><b>Quiz erstellen</b>: du siehst die Fragen vorher und kannst sie ändern</li><li><b>Erstellen &amp; sofort starten – ohne Vorschau</b>: ideal, wenn du selbst mitspielst</li><li><b>📋 Alle Fragen ansehen und selbst aussuchen</b>: alle Fragen mit Lösung durchsuchen und gezielt ankreuzen</li></ul>')}
   ${t('👥 Kinder und Erwachsene gemeinsam', '<p>Im Fragenkatalog bei Schwierigkeit <b>👥 Jeder seine Stufe</b> wählen. Jeder Spieler bekommt dann pro Runde eine Frage zum <b>selben Thema</b>, aber in <b>seiner Stufe</b> – die, die er beim Beitreten gewählt hat. Auf dem großen Bildschirm stehen alle Fragen der Stufen, die mitspielen, nach der Auflösung mit den richtigen Antworten.</p><p>Wertung „Automatisch“ ist hier <b>nur richtig</b> (1 Punkt pro richtiger Antwort), damit Kinder und Erwachsene die gleiche Chance haben. Wer die Stufe Kinder spielt, bekommt außerdem Vorlesen und freundliche Texte wie im Kindermodus.</p>')}
-  ${t('Vorlesen und Kindermodus', '<p>Auf dem Handy der Spieler liest <b>🔊</b> die Frage und die Antworten vor. Mit <b>Auto an</b> wird jede neue Frage automatisch vorgelesen. Im <b>Kindermodus</b> (Häkchen im Quiz, bei der Katalog-Stufe Kinder automatisch) und für Spieler mit der Stufe 🧒 Kinder ist das automatische Vorlesen von Anfang an eingeschaltet, die Schrift ist größer und falsche Antworten werden freundlich kommentiert.</p>')}
+  ${t('🧒 Lesezeit für Kinder', '<p>Kinder lesen langsamer. Deshalb sehen Mitspieler mit der <b>Stufe Kinder</b> die Frage samt Antworten <b>früher</b> als alle anderen: beim Quiz 30 Sekunden, beim Buzzer 10. Du kannst das im Warteraum ändern oder ausschalten.</p><p>Antworten oder buzzern können danach <b>alle gleichzeitig</b>. Tippen alle Kinder auf <b>✓ Fertig gelesen</b>, geht es sofort weiter; der Spielleiter kann auch jederzeit selbst starten. Bei 1×1 und Wortwolke gibt es keine Lesezeit, ebenso wenn nur Kinder oder nur Größere mitspielen.</p>')}
+  ${t('Vorlesen und Kindermodus', '<p>Klingt die Stimme künstlich? Unter <b>Einstellungen → Vorlesestimme</b> kannst du eine andere wählen, das Tempo ändern und Probe hören.</p><p>Auf dem Handy der Spieler liest <b>🔊</b> die Frage und die Antworten vor. Mit <b>Auto an</b> wird jede neue Frage automatisch vorgelesen. Im <b>Kindermodus</b> (Häkchen im Quiz, bei der Katalog-Stufe Kinder automatisch) und für Spieler mit der Stufe 🧒 Kinder ist das automatische Vorlesen von Anfang an eingeschaltet, die Schrift ist größer und falsche Antworten werden freundlich kommentiert.</p>')}
   ${t('Quiz sichern oder weitergeben', '<p>Im Quiz unten <b>Exportieren</b> speichert eine Datei. Mit <b>Importieren</b> (in der Quiz-Liste) lädst du sie auf einem anderen Gerät.</p>')}
   ${t('🎨 Montagsmaler', '<p>Startseite → <b>Montagsmaler</b>: Schwierigkeit der Begriffe (oder <b>👥 Nach Stufe des Zeichners</b> – jeder bekommt Begriffe passend zu seiner beim Beitreten gewählten Stufe), Zeit und Anzahl der Runden wählen, dann <b>Raum öffnen</b>. Im Raum wählst du <b>Jeder gegen jeden</b> oder <b>2 Teams</b> (zufällig eingeteilt, mit ⇄ kannst du Spieler tauschen).</p><p>Wer dran ist, bekommt 3 Wörter zur Auswahl und zeichnet auf dem Handy. Gespielte Wörter merkt sich das Gerät des Spielleiters auch über mehrere Spiele hinweg. Alle anderen sehen das Bild live und tippen ihre Tipps ein – kleine Tippfehler sind erlaubt. Nach der halben Zeit wird ein Buchstabe verraten.</p><p><b>Reihenfolge (jeder gegen jeden):</b> Jeder zeichnet gleich oft, in einer festen Reihenfolge. Ist jemand gerade offline (z. B. Handy-Display aus), kommt er später dran, sobald er wieder da ist. Wer erst nach dem Start beitritt, wird hinten angehängt; die Rundenzahl passt sich an. Doppeltes Tippen auf <b>Nächste Runde</b> überspringt niemanden.</p><p><b>Punkte (jeder gegen jeden):</b> Rater 1000 − 500 × (Zeit ÷ Zeitlimit), Zeichner bis zu 800 Punkte, je nachdem wie viele es erraten. <b>Teams:</b> Die Teams zeichnen abwechselnd, nur das eigene Team rät. Wer zuerst richtig rät, holt die Punkte fürs Team, dann ist die Runde vorbei.</p>')}
   ${t('🚢 Schiffe versenken', '<p><b>Alle gegen die Flotte:</b> Die App versteckt eine Flotte. Jede Runde schießen alle gleichzeitig auf ein Feld. Treffer = 100 Punkte, wer ein Schiff versenkt, bekommt 200 extra. Das Spiel endet, wenn alle Schiffe versenkt sind.</p><p><b>Duell</b> (nur mit genau 2 Spielern): Jeder setzt seine Schiffe auf dem eigenen Handy (oder 🎲 zufällig), dann wird abwechselnd geschossen. Bei einem Treffer darf man nochmal. Schiffe dürfen sich nicht berühren. Wer nicht rechtzeitig schießt, für den schießt die App zufällig.</p>')}
@@ -1892,6 +2003,8 @@ const ACT = {
   jLv: el => { lsSet('mygame-lv', el.dataset.l); document.querySelectorAll('[data-act=jLv]').forEach(b => b.classList.toggle('on', b === el)); },
   pLv: el => { lsSet('mygame-lv', el.dataset.l); if (P) DB.set('players/' + P.code + '/' + DB.uid + '/lv', el.dataset.l).catch(e => toast(errMsg(e))); },
   qDelL: el => { const q = findQuiz(el.dataset.id); QUIZZES = QUIZZES.filter(x => x.id !== el.dataset.id); saveQuizzes(); render(); toast('„' + ((q && q.title) || 'Ohne Titel') + '“ gelöscht.'); },
+  ttsTest: () => speak('Hallo! Welches Tier schläft kopfüber? A: Fledermaus. B: Igel.'),
+  ttsRate: el => { lsSet('mygame-tempo', +el.dataset.r); render(); ACT.ttsTest(); },
   ttsAuto: () => { const now = ttsAuto(kidsP(P && P.pub)); lsSet('mygame-tts-auto', !now); if (!now && P && P.pub && P.pub.q) speak(qSpeech(pqFor(P.pub.q, myLv()))); else if (TTS.ok) speechSynthesis.cancel(); render(); },
   homeJoin: () => { const c = document.getElementById('hcode').value.replace(/\D/g, ''); go('join', { code: c }); },
   join: () => ttsUnlock() || doJoin(document.getElementById('jcode').value, document.getElementById('jname').value),
@@ -1968,6 +2081,13 @@ const ACT = {
   hostHome: () => { stopHost(); H = null; go('home'); },
   hostGo: () => { logStart(); hostQuestion(0); },
   hostReveal: () => hostReveal(),
+  rdGo: () => rdGo(),
+  rdSet: el => { lsSet('mygame-lesen', { ...(lsGet('mygame-lesen', {}) || {}), [el.dataset.g]: +el.dataset.n }); render(); },
+  rdDone: () => {
+    if (!P || !P.pub || !P.pub.q || !P.pub.q.rd) return;
+    const k = P.pub.qk; P.rdk = k; rerenderPlay();
+    DB.set('answers/' + P.code + '/' + k + '/' + DB.uid, { a: 1, t: DB.TS }).catch(e => console.warn('Lesezeit schon vorbei', e));
+  },
   hostBoard: () => hostBoard(),
   hostNext: () => hostNext(),
   hostRestart: () => { if (confirm('Nochmal mit denselben Spielern spielen? Die Punkte werden auf 0 gesetzt.')) hostRestart(); },
@@ -2049,6 +2169,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.id === 'qFile' && el.files && el.files[0]) { el.files[0].text().then(importQuizText); return; }
+  if (el.id === 'ttsSel') { lsSet('mygame-stimme', el.value); ACT.ttsTest(); return; }
   if (el.id === 'sname') { lsSet(K_NAME, el.value.trim().slice(0, 24)); return; }
   if (el.dataset.cf) { const k = el.dataset.cf; CATSEL[k] = el.type === 'checkbox' ? el.checked : (el.dataset.str ? el.value : +el.value); saveCatSel(); render(); }
 });
@@ -2063,12 +2184,13 @@ function tick() {
     el.classList.toggle('low', left < 5000);
     if (el.dataset.host) { const b = document.getElementById('hBar'); if (b) b.style.width = Math.min(100, left / (lim * 1000) * 100) + '%'; }
   });
+  if (H && H.rd && DB.now() > H.rd.end) rdGo();
   if (H && H.phase === 'q' && H.start && !revealing) {
     const q = H.quiz.qs[H.i];
     if (q && q.lim && DB.now() > H.start + q.lim * 1000 + 600) hostReveal();
   }
   if (H && H.game) gTick();
-  if (VIEW === 'play' && P && P.pub && P.pub.phase === 'q' && P.my[P.pub.qi] === undefined) {
+  if (VIEW === 'play' && P && P.pub && P.pub.phase === 'q' && !(P.pub.q && P.pub.q.rd) && P.my[P.pub.qi] === undefined) {
     const q = P.pub.q;
     if (q && q.start && q.intro && P.introR !== P.pub.qi && DB.now() >= qS(q)) { P.introR = P.pub.qi; render(); }
     if (q && q.lim && q.start && DB.now() > qS(q) + q.lim * 1000 && !P.expShown) { P.expShown = P.pub.qi + 1; render(); }

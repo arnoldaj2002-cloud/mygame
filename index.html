@@ -325,7 +325,7 @@ html[data-theme=fresh] .spk.on{background:var(--ink);color:#fff}
 <script src="lib/team.js"></script>
 <script>
 'use strict';
-var VERSION = '1.7.0', VERSION_DATE = '31.12.2026';
+var VERSION = '1.7.1', VERSION_DATE = '01.01.2027';
 var FB_CONFIG = {"apiKey":"AIzaSyAAirWciMbGe7PULDdpzJWRkRxOwCcV_LI","authDomain":"mygame-629d6.firebaseapp.com","databaseURL":"https://mygame-629d6-default-rtdb.europe-west1.firebasedatabase.app","projectId":"mygame-629d6","storageBucket":"mygame-629d6.firebasestorage.app","messagingSenderId":"594162090520","appId":"1:594162090520:web:f21992399be8c96947396d"};
 
 /* =========================================================
@@ -1901,7 +1901,7 @@ function logPut(id, part) {
   const ids = Object.keys(all).sort((a, b) => (all[b].t || 0) - (all[a].t || 0));
   ids.slice(300).forEach(k => delete all[k]);
   lsSet(K_LOG, all);
-  // Online liegt das Protokoll unter der eigenen Kennung – lesen darf es nur dieses Gerät (siehe Firebase-Regeln)
+  // Online liegt das Protokoll unter der eigenen Kennung – schreiben darf dort nur dieses Gerät, lesen dürfen alle (siehe Firebase-Regeln)
   if (!LOCAL && DB.uid) DB.update('log/' + DB.uid + '/' + id, { ...part, o: DB.uid }).catch(e => console.warn('Protokoll', e));
 }
 function logNames() { return Object.values(H.players || {}).map(p => p && p.n).filter(Boolean).slice(0, 40); }
@@ -1921,7 +1921,13 @@ async function logLoad() {
   LOGV = { list: null, err: '' }; render();
   const all = { ...logLocal() };
   if (!LOCAL) {
-    try { await DB.init(); const fb = await DB.get('log/' + DB.uid); if (fb) for (const k in fb) all[k] = { ...(all[k] || {}), ...fb[k] }; }
+    try {
+      await DB.init();
+      const add = o => { for (const k in o || {}) all[k] = { ...(all[k] || {}), ...o[k] }; };
+      const fb = await DB.get('log') || {};
+      // Neue Einträge liegen unter log/<Gerät>/<Spiel>, ganz alte direkt unter log/<Spiel>
+      for (const k in fb) { if (fb[k] && typeof fb[k].t === 'number') add({ [k]: fb[k] }); else add(fb[k]); }
+    }
     catch (e) { LOGV.err = 'Online-Protokoll nicht lesbar (' + errMsg(e) + ') – es werden nur die Spiele dieses Geräts gezeigt.'; }
   }
   LOGV.list = Object.entries(all).map(([id, v]) => ({ id, ...v })).filter(v => v.t).sort((a, b) => b.t - a.t);
@@ -1934,13 +1940,13 @@ function vLog() {
   const L = LOGV && LOGV.list;
   const body = !L ? '<p class="mute">Lade Protokoll …</p>' : !L.length ? '<p class="mute">Noch keine Spiele aufgezeichnet.</p>' : L.map(v => {
     const dur = v.e ? Math.max(1, Math.round((v.e - v.t) / 60000)) + ' Min.' : 'nicht beendet';
-    const ps = (Array.isArray(v.p) ? v.p : Object.values(v.p || {})).map(p => esc(p.n) + (p.p != null && v.e ? ' <b>' + p.p + '</b>' + (p.r === 1 ? ' 🏆' : '') : '')).join(', ');
+    const ps = (Array.isArray(v.p) ? v.p : Object.values(v.p || {})).filter(p => p && typeof p === 'object').map(p => esc(p.n) + (p.p != null && v.e ? ' <b>' + (+p.p || 0) + '</b>' + (p.r === 1 ? ' 🏆' : '') : '')).join(', ');
     return `<div class="card logrow"><div class="row between"><b>${esc(v.g === 'quiz' && /^(1×1|Geteilt|Plus|Minus)/.test(v.ti || '') ? '✖️ Rechnen' : GL[v.g] || v.g || '?')}</b><span class="mute small">${fmt(v.t)}</span></div>
       <div class="small">${esc(v.ti || '')}${v.ti ? ' · ' : ''}${ML[v.m] || ''} · ${dur}${v.h ? ' · Gerät von ' + esc(v.h) : ''}</div>
       <div class="small" style="margin-top:4px">👥 ${ps || '<span class="mute">keine Spieler</span>'}</div></div>`;
   }).join('');
   const n = L ? L.length : 0, done = L ? L.filter(v => v.e).length : 0;
-  return `${topbar('📜 Spiele-Protokoll')}<p class="mute">Alle Spiele, die auf diesem Gerät geleitet wurden, mit Datum, Uhrzeit, Spielern und Endstand. ${L ? n + (n === 1 ? ' Spiel' : ' Spiele') + ', davon ' + done + ' zu Ende gespielt.' : ''}</p>
+  return `${topbar('📜 Spiele-Protokoll')}<p class="mute">Alle online gespielten Spiele von allen Geräten, dazu die Spiele ohne Internet von diesem Gerät, mit Datum, Uhrzeit, Spielern und Endstand. ${L ? n + (n === 1 ? ' Spiel' : ' Spiele') + ', davon ' + done + ' zu Ende gespielt.' : ''}</p>
     ${LOGV && LOGV.err ? `<p class="hint">${esc(LOGV.err)}</p>` : ''}
     <div class="row end"><button class="btn" data-act="logLoad">🔄 Aktualisieren</button></div>${body}`;
 }
